@@ -23,7 +23,7 @@ const TRASH_LABELS = {
   hat: "모자",
 };
 
-/** Shown randomly when seafloor trash piles up (lesson + gripe mix). */
+/** Lesson + gripe lines — shown at collected-count milestones (5/13 ±2). */
 const TRASH_COMMENTS = [
   // —— 교훈 ——
   { tone: "lesson", title: "바다로 가는 길", body: "육지에서 버린 쓰레기의 상당수가 하천을 따라 결국 바다로 흘러듭니다." },
@@ -58,9 +58,6 @@ const TRASH_COMMENTS = [
   { tone: "gripe", title: "치워도 치워도", body: "치워도 치워도 끝이 없네. 이건 게임이 아니라 현실 난이도야." },
   { tone: "gripe", title: "크랩스터의 부탁", body: "나 대신… 아니 나랑 같이, 육지에서부터 좀 줄여줘. 부탁이야." },
 ];
-
-/** Trash count at which rant/lesson comments start appearing. */
-const TRASH_COMMENT_THRESHOLD = 5;
 
 const FISH_INFO = {
   mackerel: { title: "고등어 무리", body: "동해 표층~중층에서 무리지어 헤엄치는 대표 어종입니다." },
@@ -155,8 +152,6 @@ export class ExploreEngine {
     /** @type {{ kind: string, x: number, y: number, vy: number, r: number, rot: number, spin: number, settled: boolean, cleaning: boolean, alpha: number }[]} */
     this.trash = [];
     this._trashSpawnCD = 1.5;
-    /** Cooldown before next marine-trash comment (seconds). */
-    this._trashCommentCD = 0;
     /** Keep discover card showing a trash rant/lesson (seconds). */
     this._trashCommentHold = 0;
     this._lastTrashComment = -1;
@@ -499,7 +494,6 @@ export class ExploreEngine {
       this.trash = this.trash.filter((t) => t.alpha > 0.05);
       crab.busy = 0;
       crab.cleanKind = null;
-      this._trashCommentCD = 0;
     } else {
       this._trashSpawnCD -= dt;
       const maxTrash = this.reducedMotion ? 4 : 8;
@@ -540,7 +534,6 @@ export class ExploreEngine {
         }
       }
       this.trash = this.trash.filter((t) => t.alpha > 0.05);
-      this._updateTrashComments(dt);
     }
 
     // Haemire scoops any trash it touches (falling or settled)
@@ -756,20 +749,6 @@ export class ExploreEngine {
         }
       }
     }
-  }
-
-  _updateTrashComments(dt) {
-    const many = this.trash.filter((t) => !t.cleaning && t.alpha > 0.2).length;
-    const threshold = this.reducedMotion ? 3 : TRASH_COMMENT_THRESHOLD;
-    if (many < threshold) {
-      // Ready quickly once the pile builds again
-      this._trashCommentCD = Math.min(this._trashCommentCD, 1.5);
-      return;
-    }
-    this._trashCommentCD -= dt;
-    if (this._trashCommentCD > 0) return;
-    this._showTrashComment();
-    this._trashCommentCD = 6.5 + Math.random() * 5;
   }
 
   /**
