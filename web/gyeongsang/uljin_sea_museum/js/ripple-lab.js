@@ -34,6 +34,7 @@ function boot() {
     reducedMotion,
     fishEngine: fish,
     infoEl: discoverCard,
+    trashCountEl: document.querySelector("[data-trash-count]"),
   });
   const input = new InteractionManager(waterCanvas);
 

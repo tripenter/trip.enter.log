@@ -10,7 +10,57 @@ const ACTIVATE_DEPTH = 0.62;
 /** ZONE 06 vent — trash falls and Crabster cleans it. */
 const VENT_DEPTH = 0.8;
 
-const TRASH_KINDS = ["can", "bottle", "toy", "bag", "cup"];
+const TRASH_KINDS = ["can", "bottle", "toy", "bag", "cup", "robot", "shoe", "hat"];
+
+const TRASH_LABELS = {
+  can: "깡통",
+  bottle: "페트병",
+  toy: "장난감",
+  bag: "비닐봉투",
+  cup: "컵",
+  robot: "로봇 장난감",
+  shoe: "신발",
+  hat: "모자",
+};
+
+/** Shown randomly when seafloor trash piles up (lesson + gripe mix). */
+const TRASH_COMMENTS = [
+  // —— 교훈 ——
+  { tone: "lesson", title: "바다로 가는 길", body: "육지에서 버린 쓰레기의 상당수가 하천을 따라 결국 바다로 흘러듭니다." },
+  { tone: "lesson", title: "플라스틱의 수명", body: "페트병 하나가 자연에서 완전히 분해되려면 수백 년이 걸릴 수 있습니다." },
+  { tone: "lesson", title: "미세플라스틱", body: "큰 플라스틱이 잘게 부서지며 미세플라스틱이 되고, 먹이사슬로 다시 돌아옵니다." },
+  { tone: "lesson", title: "생물에게 위협", body: "비닐·끈·그물에 걸린 바다생물은 헤엄치지 못하고 목숨을 잃기도 합니다." },
+  { tone: "lesson", title: "먹이로 착각", body: "밝은 색 조각이나 비닐을 먹이로 오인해 삼키는 어류·바다새가 많습니다." },
+  { tone: "lesson", title: "한 번 더 생각", body: "일회용품을 줄이는 작은 습관이 해저 쓰레기 더미를 줄이는 출발점입니다." },
+  { tone: "lesson", title: "분리배출의 힘", body: "올바른 분리배출은 재활용률을 높이고, 바다로 새는 폐기물을 막습니다." },
+  { tone: "lesson", title: "동해도 예외 없음", body: "울진 앞바다를 포함한 동해 연안에서도 해저·해안 쓰레기가 꾸준히 발견됩니다." },
+  { tone: "lesson", title: "가라앉는 쓰레기", body: "유리·금속·일부 플라스틱은 가라앉아 해저 생태계를 오래 오염시킵니다." },
+  { tone: "lesson", title: "낚시·레저의 책임", body: "낚시줄·추·미끼 포장도 바다 쓰레기의 큰 원인입니다. 들고 나온 것은 들고 돌아가세요." },
+  { tone: "lesson", title: "유령어업", body: "버려진 그물(유령어구)은 수년 동안 생물을 가두는 ‘유령어업’을 일으킵니다." },
+  { tone: "lesson", title: "해변 정화", body: "해변 청소에 참여하면 바다로 들어가기 전 쓰레기를 막는 데 직접 도움이 됩니다." },
+  { tone: "lesson", title: "소비가 바다를", body: "덜 사고, 오래 쓰고, 고쳐 쓰는 선택이 해양 쓰레기 감축과 이어집니다." },
+  { tone: "lesson", title: "탐사의 기록", body: "해저 로봇이 줍는 장면은 연출이지만, 실제 해저에도 비슷한 쓰레기가 쌓여 있습니다." },
+  { tone: "lesson", title: "다음 세대를 위해", body: "깨끗한 바다는 선물처럼 주어지지 않습니다. 지금 지키는 선택이 남깁니다." },
+  // —— 불평 ——
+  { tone: "gripe", title: "또야…?", body: "방금 치웠는데 또 떨어지네. 누가 위에서 파티라도 여는 거야?" },
+  { tone: "gripe", title: "일정 초과", body: "탐사 미션보다 쓰레기 수거 미션이 더 바빠. 오늘도 야근각이다." },
+  { tone: "gripe", title: "다리 여섯 개 한숨", body: "육족보행인데도 발이 모자란 기분… 쓰레기가 너무 많아." },
+  { tone: "gripe", title: "신발은 왜 여기?", body: "신발은 발에 신는 거 아니었어? 왜 해저에 한 짝만 떠다니냐." },
+  { tone: "gripe", title: "로봇끼리 동병상련", body: "로봇 장난감이라니… 동료인 줄 알았더니 쓰레기였다. 서운하다." },
+  { tone: "gripe", title: "모자 수거 중", body: "모자까지 가라앉았어. 패션은 육지에서 하자, 제발." },
+  { tone: "gripe", title: "페트병 줄", body: "페트병 줄 서는 중. 번호표 뽑고 치울까 보다." },
+  { tone: "gripe", title: "비닐의 배신", body: "투명해서 안 보이다가 발에 걸려. 비닐아, 네가 제일 미워." },
+  { tone: "gripe", title: "캔 소리", body: "깡통이 해저에서 덜그럭… 음악 아니야. 치워달라는 신호야." },
+  { tone: "gripe", title: "컵 쌓기 대회?", body: "일회용 컵이 이렇게 많으면 해저 카페라도 차리라는 건가." },
+  { tone: "gripe", title: "장난감의 최후", body: "고무오리는 목욕탕이 고향이야. 여기는 열수분출공이라고." },
+  { tone: "gripe", title: "배터리 걱정", body: "쓰레기만 줍다간 배터리보다 인내심이 먼저 닳겠어." },
+  { tone: "gripe", title: "해저 민원", body: "해양생물 민원 폭주 중: ‘우리 집 앞에 또 쓰레기 버렸어요.’" },
+  { tone: "gripe", title: "치워도 치워도", body: "치워도 치워도 끝이 없네. 이건 게임이 아니라 현실 난이도야." },
+  { tone: "gripe", title: "크랩스터의 부탁", body: "나 대신… 아니 나랑 같이, 육지에서부터 좀 줄여줘. 부탁이야." },
+];
+
+/** Trash count at which rant/lesson comments start appearing. */
+const TRASH_COMMENT_THRESHOLD = 5;
 
 const FISH_INFO = {
   mackerel: { title: "고등어 무리", body: "동해 표층~중층에서 무리지어 헤엄치는 대표 어종입니다." },
@@ -49,7 +99,7 @@ function clamp(v, a, b) {
 export class ExploreEngine {
   /**
    * @param {HTMLCanvasElement} canvas
-   * @param {{ reducedMotion?: boolean, fishEngine?: object, infoEl?: HTMLElement }} [options]
+   * @param {{ reducedMotion?: boolean, fishEngine?: object, infoEl?: HTMLElement, trashCountEl?: HTMLElement }} [options]
    */
   constructor(canvas, options = {}) {
     this.canvas = canvas;
@@ -57,6 +107,8 @@ export class ExploreEngine {
     this.reducedMotion = Boolean(options.reducedMotion);
     this.fishEngine = options.fishEngine || null;
     this.infoEl = options.infoEl || null;
+    this.trashCountEl = options.trashCountEl || null;
+    this.trashCollected = 0;
     this.depth = 0;
     this.visible = 0;
     this.pointer = { x: 0, y: 0, active: false };
@@ -81,6 +133,10 @@ export class ExploreEngine {
       phase: 0,
       lightAngle: 0,
       cruiseSpeed: 0,
+      /** Speech bubble while scooping trash. */
+      bubbleLife: 0,
+      /** @type {string|null} */
+      bubbleText: null,
     };
 
     // Crabster (seafloor)
@@ -92,11 +148,22 @@ export class ExploreEngine {
       speed: 28,
       /** Seconds left while cleaning trash (paused). */
       busy: 0,
+      /** @type {string|null} Trash kind being cleaned (for speech bubble). */
+      cleanKind: null,
     };
 
     /** @type {{ kind: string, x: number, y: number, vy: number, r: number, rot: number, spin: number, settled: boolean, cleaning: boolean, alpha: number }[]} */
     this.trash = [];
     this._trashSpawnCD = 1.5;
+    /** Cooldown before next marine-trash comment (seconds). */
+    this._trashCommentCD = 0;
+    /** Keep discover card showing a trash rant/lesson (seconds). */
+    this._trashCommentHold = 0;
+    this._lastTrashComment = -1;
+    /** @type {Map<string, number>} milestone key → randomized trigger count (multiple ±2) */
+    this._trashMilestoneAt = new Map();
+    /** @type {Set<string>} */
+    this._trashMilestoneFired = new Set();
 
     // Seafloor ridge hotspots (canvas space, updated on resize)
     this.ridges = [];
@@ -375,6 +442,11 @@ export class ExploreEngine {
     // ZONE 06 trash + Crabster walk / clean
     this._updateTrashAndCrab(dt, motion);
 
+    if (this._trashCommentHold > 0) {
+      this._trashCommentHold -= dt;
+      if (this._trashCommentHold < 0) this._trashCommentHold = 0;
+    }
+
     this._updateDiscovery(dt);
   }
 
@@ -384,15 +456,29 @@ export class ExploreEngine {
 
   _spawnTrash() {
     const kind = TRASH_KINDS[Math.floor(Math.random() * TRASH_KINDS.length)];
-    const r = Math.min(this.w, this.h) * (0.018 + Math.random() * 0.014);
+    // Size fraction 0.018..0.032 of min(w,h) → larger falls faster
+    const sizeT = Math.random();
+    const rFrac = 0.018 + sizeT * 0.014;
+    const r = Math.min(this.w, this.h) * rFrac;
+    // Fall speed: 30%(small) … 70%(large) of previous baseline
+    const fallMul = 0.3 + sizeT * 0.4;
+    const baseVy = this.h * (0.12 + Math.random() * 0.1) * fallMul;
+    const x0 = this.w * (0.1 + Math.random() * 0.8);
+    // Smaller pieces flutter more; larger ones sway less
+    const swayAmp = this.w * (0.028 + (1 - sizeT) * 0.04) * (0.7 + Math.random() * 0.5);
     this.trash.push({
       kind,
-      x: this.w * (0.1 + Math.random() * 0.8),
+      x: x0,
+      baseX: x0,
       y: -r * 2 - Math.random() * this.h * 0.08,
-      vy: this.h * (0.12 + Math.random() * 0.1),
+      vy: baseVy,
+      fallMul,
       r,
       rot: Math.random() * Math.PI * 2,
       spin: (Math.random() - 0.5) * 1.8,
+      swayPhase: Math.random() * Math.PI * 2,
+      swayFreq: 1.1 + Math.random() * 1.6 + (1 - sizeT) * 0.8,
+      swayAmp,
       settled: false,
       cleaning: false,
       alpha: 1,
@@ -412,6 +498,8 @@ export class ExploreEngine {
       }
       this.trash = this.trash.filter((t) => t.alpha > 0.05);
       crab.busy = 0;
+      crab.cleanKind = null;
+      this._trashCommentCD = 0;
     } else {
       this._trashSpawnCD -= dt;
       const maxTrash = this.reducedMotion ? 4 : 8;
@@ -422,33 +510,48 @@ export class ExploreEngine {
 
       for (const t of this.trash) {
         if (t.cleaning) {
-          // Fade across the 2–3s clean pause
-          t.alpha -= dt / 2.4;
+          // Fade across the 0.5–1.5s clean pause
+          t.alpha -= dt / Math.max(t.cleanDur || 1, 0.35);
           continue;
         }
         if (!t.settled) {
-          t.vy += this.h * 0.08 * dt;
+          const mul = t.fallMul ?? 0.5;
+          t.vy += this.h * 0.08 * mul * dt;
           t.y += t.vy * dt;
-          t.rot += t.spin * dt;
-          t.x += Math.sin(this.t * 1.4 + t.rot) * 8 * dt;
+          // Flutter: lateral sway (not a straight drop)
+          t.swayPhase = (t.swayPhase ?? 0) + (t.swayFreq ?? 1.5) * dt;
+          const amp = t.swayAmp ?? this.w * 0.04;
+          const flutter =
+            Math.sin(t.swayPhase) * amp +
+            Math.sin(t.swayPhase * 2.15 + 0.7) * amp * 0.38;
+          t.baseX += Math.sin(t.swayPhase * 0.41) * this.w * 0.01 * dt;
+          t.baseX = clamp(t.baseX, this.w * 0.06, this.w * 0.94);
+          t.x = clamp(t.baseX + flutter, this.w * 0.04, this.w * 0.96);
+          t.rot += t.spin * dt + Math.cos(t.swayPhase) * 1.1 * dt;
           if (t.y + t.r * 0.4 >= floor) {
             t.y = floor - t.r * 0.35;
             t.vy = 0;
             t.settled = true;
             t.spin *= 0.15;
+            t.x = clamp(t.x, this.w * 0.04, this.w * 0.96);
           }
         } else {
           t.rot += t.spin * dt * 0.2;
         }
       }
       this.trash = this.trash.filter((t) => t.alpha > 0.05);
+      this._updateTrashComments(dt);
     }
+
+    // Haemire scoops any trash it touches (falling or settled)
+    this._collectTrashWithHaemire(dt);
 
     // Cleaning pause
     if (crab.busy > 0) {
       crab.busy -= dt;
       if (crab.busy <= 0) {
         crab.busy = 0;
+        crab.cleanKind = null;
         for (const t of this.trash) {
           if (t.cleaning) t.alpha = 0;
         }
@@ -480,7 +583,10 @@ export class ExploreEngine {
           if (!t.settled || t.cleaning) continue;
           if (Math.hypot(crab.x - t.x, crab.y - t.y) < hitR + t.r) {
             t.cleaning = true;
-            crab.busy = 2 + Math.random();
+            crab.busy = 0.5 + Math.random();
+            t.cleanDur = crab.busy;
+            crab.cleanKind = t.kind;
+            this._addTrashCollected(1);
             this._setInfo({ key: "trash-clean", ...GEAR_INFO.trash });
             break;
           }
@@ -526,7 +632,7 @@ export class ExploreEngine {
 
   _updateDiscovery(dt) {
     if (this.visible < 0.4) {
-      this._setInfo(null);
+      if (this._trashCommentHold <= 0) this._setInfo(null);
       return;
     }
 
@@ -573,14 +679,125 @@ export class ExploreEngine {
         this.activeTarget = hit;
         this.targetHold = 0;
       }
-      if (this.targetHold > 0.25) this._setInfo(hit);
+      if (this.targetHold > 0.25) {
+        this._trashCommentHold = 0;
+        this._setInfo(hit);
+      }
     } else {
       this.targetHold -= dt;
       if (this.targetHold <= 0) {
         this.activeTarget = null;
-        this._setInfo(null);
+        // Keep marine-trash lesson/gripe card until its hold expires
+        if (this._trashCommentHold <= 0) this._setInfo(null);
       }
     }
+  }
+
+  _collectTrashWithHaemire(dt) {
+    const rov = this.rov;
+    if (rov.bubbleLife > 0) {
+      rov.bubbleLife -= dt;
+      if (rov.bubbleLife <= 0) {
+        rov.bubbleLife = 0;
+        rov.bubbleText = null;
+      }
+    }
+    if (rov.stage === "out" || this.trash.length === 0) return;
+
+    const hitR = this._rovScale() * 2.35;
+    for (const t of this.trash) {
+      if (t.cleaning || t.alpha <= 0.05) continue;
+      if (Math.hypot(rov.x - t.x, rov.y - t.y) >= hitR + t.r) continue;
+      t.cleaning = true;
+      t.alpha = 0;
+      const label = TRASH_LABELS[t.kind] || "해양";
+      rov.bubbleText = `${label} 수거 완료`;
+      rov.bubbleLife = 2.2;
+      this._addTrashCollected(1);
+      this.trash = this.trash.filter((item) => item.alpha > 0.05);
+      break;
+    }
+  }
+
+  _addTrashCollected(n = 1) {
+    this.trashCollected += n;
+    const el = this.trashCountEl;
+    if (el) {
+      el.hidden = false;
+      const num = el.querySelector("[data-trash-count-num]");
+      if (num) num.textContent = String(this.trashCollected);
+    }
+    this._maybeTrashMilestoneComment();
+  }
+
+  /**
+   * Lesson/gripe around multiples of 5 and 13 — each milestone fires once
+   * at a random count in [multiple - 2, multiple + 2].
+   */
+  _maybeTrashMilestoneComment() {
+    const c = this.trashCollected;
+    if (c <= 0) return;
+    let shown = false;
+    for (const step of [5, 13]) {
+      for (let m = step; m <= c + 2; m += step) {
+        const key = `${step}:${m}`;
+        if (!this._trashMilestoneAt.has(key)) {
+          const offset = Math.floor(Math.random() * 5) - 2; // -2..+2
+          this._trashMilestoneAt.set(key, Math.max(1, m + offset));
+        }
+        if (this._trashMilestoneFired.has(key)) continue;
+        const at = this._trashMilestoneAt.get(key);
+        if (c < at) continue;
+        this._trashMilestoneFired.add(key);
+        if (!shown) {
+          // Milestone pool: gripe preferred, but lesson also allowed
+          this._showTrashComment(Math.random() < 0.55 ? "gripe" : "lesson");
+          shown = true;
+        }
+      }
+    }
+  }
+
+  _updateTrashComments(dt) {
+    const many = this.trash.filter((t) => !t.cleaning && t.alpha > 0.2).length;
+    const threshold = this.reducedMotion ? 3 : TRASH_COMMENT_THRESHOLD;
+    if (many < threshold) {
+      // Ready quickly once the pile builds again
+      this._trashCommentCD = Math.min(this._trashCommentCD, 1.5);
+      return;
+    }
+    this._trashCommentCD -= dt;
+    if (this._trashCommentCD > 0) return;
+    this._showTrashComment();
+    this._trashCommentCD = 6.5 + Math.random() * 5;
+  }
+
+  /**
+   * @param {"lesson"|"gripe"|null} [toneFilter] Restrict pool; null = any
+   */
+  _showTrashComment(toneFilter = null) {
+    const pool = toneFilter
+      ? TRASH_COMMENTS.map((c, i) => ({ c, i })).filter(({ c }) => c.tone === toneFilter)
+      : TRASH_COMMENTS.map((c, i) => ({ c, i }));
+    if (!pool.length) return;
+
+    let pick = pool[Math.floor(Math.random() * pool.length)];
+    if (pool.length > 1) {
+      let guard = 0;
+      while (pick.i === this._lastTrashComment && guard < 8) {
+        pick = pool[Math.floor(Math.random() * pool.length)];
+        guard += 1;
+      }
+    }
+    this._lastTrashComment = pick.i;
+    const c = pick.c;
+    this._trashCommentHold = 5.5;
+    this._setInfo({
+      key: `trash-comment-${pick.i}-${Math.floor(this.t * 10)}`,
+      label: c.tone === "lesson" ? "해양 쓰레기 교훈" : "크랩스터 불평",
+      title: c.title,
+      body: c.body,
+    });
   }
 
   _setInfo(info) {
@@ -596,7 +813,7 @@ export class ExploreEngine {
     const label = this.infoEl.querySelector("[data-discover-label]");
     const title = this.infoEl.querySelector("[data-discover-title]");
     const body = this.infoEl.querySelector("[data-discover-body]");
-    if (label) label.textContent = "탐조등 발견";
+    if (label) label.textContent = info.label || "탐조등 발견";
     if (title) title.textContent = info.title;
     if (body) body.textContent = info.body;
   }
@@ -615,6 +832,8 @@ export class ExploreEngine {
       this._drawAllTrash(ctx);
       this._drawCrabster(ctx, this.crab);
       this._drawSpotlightVeil(ctx);
+      // Bubble above veil so cleaning text stays readable
+      this._drawCrabBubble(ctx, this.crab);
       ctx.restore();
     }
 
@@ -623,6 +842,7 @@ export class ExploreEngine {
       ctx.save();
       ctx.globalAlpha = 1;
       this._drawHaemire(ctx, this.rov);
+      this._drawHaemireBubble(ctx, this.rov);
       ctx.restore();
     }
   }
@@ -696,8 +916,7 @@ export class ExploreEngine {
         ctx.stroke();
         break;
       }
-      case "cup":
-      default: {
+      case "cup": {
         ctx.fillStyle = "#f0e6d8";
         ctx.beginPath();
         ctx.moveTo(-r * 0.7, -r * 0.7);
@@ -714,6 +933,84 @@ export class ExploreEngine {
         ctx.moveTo(-r * 0.55, 0);
         ctx.lineTo(r * 0.55, 0);
         ctx.stroke();
+        break;
+      }
+      case "robot": {
+        // Blocky toy robot
+        ctx.fillStyle = "#5a7a9a";
+        ctx.beginPath();
+        ctx.roundRect(-r * 0.55, -r * 0.15, r * 1.1, r * 1.05, r * 0.12);
+        ctx.fill();
+        ctx.fillStyle = "#6e8fb0";
+        ctx.beginPath();
+        ctx.roundRect(-r * 0.45, -r * 0.95, r * 0.9, r * 0.7, r * 0.1);
+        ctx.fill();
+        ctx.fillStyle = "#e8f4ff";
+        ctx.beginPath();
+        ctx.arc(-r * 0.18, -r * 0.65, r * 0.12, 0, Math.PI * 2);
+        ctx.arc(r * 0.18, -r * 0.65, r * 0.12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#2a3036";
+        ctx.beginPath();
+        ctx.arc(-r * 0.18, -r * 0.65, r * 0.05, 0, Math.PI * 2);
+        ctx.arc(r * 0.18, -r * 0.65, r * 0.05, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#c45a2a";
+        ctx.fillRect(-r * 0.2, -r * 0.05, r * 0.4, r * 0.22);
+        ctx.fillStyle = "#4a6a88";
+        ctx.fillRect(-r * 0.95, r * 0.05, r * 0.35, r * 0.22);
+        ctx.fillRect(r * 0.6, r * 0.05, r * 0.35, r * 0.22);
+        ctx.fillRect(-r * 0.4, r * 0.85, r * 0.28, r * 0.35);
+        ctx.fillRect(r * 0.12, r * 0.85, r * 0.28, r * 0.35);
+        ctx.fillStyle = "#e8c040";
+        ctx.beginPath();
+        ctx.arc(0, -r * 1.05, r * 0.1, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+      }
+      case "shoe": {
+        // Sneaker side view
+        ctx.fillStyle = "#2f6fad";
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.95, r * 0.15);
+        ctx.quadraticCurveTo(-r * 0.9, -r * 0.35, -r * 0.2, -r * 0.45);
+        ctx.lineTo(r * 0.55, -r * 0.25);
+        ctx.quadraticCurveTo(r * 1.05, -r * 0.1, r * 0.95, r * 0.35);
+        ctx.lineTo(-r * 0.85, r * 0.4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#e8eef4";
+        ctx.beginPath();
+        ctx.ellipse(r * 0.15, r * 0.38, r * 0.95, r * 0.22, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#1a1e22";
+        ctx.fillRect(-r * 0.75, r * 0.28, r * 1.55, r * 0.12);
+        ctx.strokeStyle = "rgba(255,255,255,0.55)";
+        ctx.lineWidth = Math.max(1, r * 0.08);
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.15, -r * 0.15);
+        ctx.lineTo(r * 0.35, -r * 0.02);
+        ctx.stroke();
+        break;
+      }
+      case "hat":
+      default: {
+        // Soft baseball-cap silhouette
+        ctx.fillStyle = "#c23a3a";
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.05, r * 0.75, r * 0.45, 0, Math.PI, 0);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.08, r * 0.78, r * 0.28, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#a02828";
+        ctx.beginPath();
+        ctx.ellipse(r * 0.55, r * 0.22, r * 0.7, r * 0.18, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#e8eef4";
+        ctx.beginPath();
+        ctx.arc(-r * 0.1, -r * 0.05, r * 0.12, 0, Math.PI * 2);
+        ctx.fill();
         break;
       }
     }
@@ -756,8 +1053,8 @@ export class ExploreEngine {
     const ang = this.rov.lightAngle;
     const half = 0.42;
 
-    // Dark layer
-    ctx.fillStyle = `rgba(0, 6, 12, ${0.55 * this.visible})`;
+    // Dark layer (~10% brighter so trash outside the cone stays readable)
+    ctx.fillStyle = `rgba(0, 6, 12, ${0.495 * this.visible})`;
     ctx.fillRect(0, 0, w, h);
 
     // Punch light cone with soft gradient (destination-out + additive beam)
@@ -1048,6 +1345,76 @@ export class ExploreEngine {
     ctx.lineTo(left, bt + rr);
     ctx.quadraticCurveTo(left, bt, left + rr, bt);
     ctx.closePath();
+  }
+
+  /**
+   * Shared speech bubble (tail points down toward anchor).
+   * @param {number} [lifeNorm] 0..1 visibility (pop/fade); default 1
+   */
+  _drawSpeechBubble(ctx, x, y, text, lifeNorm = 1) {
+    if (!text || lifeNorm <= 0.02) return;
+    const s = Math.min(this.w, this.h) * 0.048;
+    const fontPx = Math.max(11, Math.round(s * 0.42));
+    ctx.save();
+    ctx.globalAlpha *= clamp(lifeNorm, 0, 1);
+    ctx.font = `600 ${fontPx}px "Pretendard", "Apple SD Gothic Neo", sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const tw = ctx.measureText(text).width;
+    const padX = fontPx * 0.55;
+    const padY = fontPx * 0.4;
+    const bw = tw + padX * 2;
+    const bh = fontPx + padY * 2;
+    const bx = x;
+    const by = y;
+    const r = Math.min(bh * 0.45, 10);
+    const tailH = fontPx * 0.45;
+
+    ctx.fillStyle = "rgba(255, 252, 245, 0.94)";
+    ctx.strokeStyle = "rgba(30, 40, 48, 0.35)";
+    ctx.lineWidth = Math.max(1, s * 0.04);
+    ctx.beginPath();
+    ctx.moveTo(bx - bw * 0.5 + r, by - bh);
+    ctx.arcTo(bx + bw * 0.5, by - bh, bx + bw * 0.5, by - bh + r, r);
+    ctx.arcTo(bx + bw * 0.5, by, bx + bw * 0.5 - r, by, r);
+    ctx.lineTo(bx + tailH * 0.55, by);
+    ctx.lineTo(bx, by + tailH);
+    ctx.lineTo(bx - tailH * 0.55, by);
+    ctx.arcTo(bx - bw * 0.5, by, bx - bw * 0.5, by - r, r);
+    ctx.arcTo(bx - bw * 0.5, by - bh, bx - bw * 0.5 + r, by - bh, r);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#1a2228";
+    ctx.fillText(text, bx, by - bh * 0.5);
+    ctx.restore();
+  }
+
+  /** Speech bubble while Crabster cleans trash — e.g. "깡통 치우는 중..." */
+  _drawCrabBubble(ctx, crab) {
+    if (crab.busy <= 0 || !crab.cleanKind) return;
+    const label = TRASH_LABELS[crab.cleanKind] || "쓰레기";
+    const text = `${label} 치우는 중...`;
+    const s = Math.min(this.w, this.h) * 0.048;
+    const life = Math.min(1, (1.5 - Math.min(crab.busy, 1.5)) / 0.12);
+    const fadeOut = crab.busy < 0.2 ? crab.busy / 0.2 : 1;
+    this._drawSpeechBubble(ctx, crab.x, crab.y - s * 1.55, text, Math.min(life, fadeOut));
+  }
+
+  /** Speech bubble while Haemire scoops trash — e.g. "깡통 수거 완료" */
+  _drawHaemireBubble(ctx, rov) {
+    if (rov.bubbleLife <= 0 || !rov.bubbleText) return;
+    const s = this._rovScale();
+    const life = Math.min(1, (2.2 - Math.min(rov.bubbleLife, 2.2)) / 0.2);
+    const fadeOut = rov.bubbleLife < 0.35 ? rov.bubbleLife / 0.35 : 1;
+    this._drawSpeechBubble(
+      ctx,
+      rov.x,
+      rov.y - s * 1.65,
+      rov.bubbleText,
+      Math.min(life, fadeOut)
+    );
   }
 
   /**

@@ -873,7 +873,8 @@ export class ZoneEngine {
       ctx.fillRect(0, 0, this.w, this.h);
     } else {
       const t = clamp((d - 0.55) / 0.45, 0, 1);
-      ctx.fillStyle = `rgba(0, 4, 12, ${0.35 + t * 0.5})`;
+      // ~10% brighter deep (trash / seafloor still readable)
+      ctx.fillStyle = `rgba(0, 4, 12, ${(0.35 + t * 0.5) * 0.9})`;
       ctx.fillRect(0, 0, this.w, this.h);
     }
   }

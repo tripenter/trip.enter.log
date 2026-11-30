@@ -178,6 +178,24 @@ body {
   font-size: 0.95rem;
 }
 
+.lab-hud__stat {
+  margin: 0 0 0.45rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: rgba(230, 210, 120, 0.92);
+}
+
+.lab-hud__stat[hidden] {
+  display: none;
+}
+
+.lab-hud__stat strong {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #f0e6a8;
+  margin-left: 0.15rem;
+}
+
 .lab-hud__hint {
   margin: 0;
   font-size: 0.8rem;
