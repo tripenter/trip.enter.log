@@ -35,7 +35,7 @@ const TRASH_COMMENTS = [
   { tone: "lesson", title: "분리배출의 힘", body: "올바른 분리배출은 재활용률을 높이고, 바다로 새는 폐기물을 막습니다." },
   { tone: "lesson", title: "동해도 예외 없음", body: "울진 앞바다를 포함한 동해 연안에서도 해저·해안 쓰레기가 꾸준히 발견됩니다." },
   { tone: "lesson", title: "가라앉는 쓰레기", body: "유리·금속·일부 플라스틱은 가라앉아 해저 생태계를 오래 오염시킵니다." },
-  { tone: "lesson", title: "낚시·레저의 책임", body: "낚시줄·추·미끼 포장도 바다 쓰레기의 큰 원인입니다. 들고 나온 것은 들고 돌아가세요." },
+  { tone: "lesson", title: "낚시·레저의 책임", body: "낚시줄·추·미끼 포장도 바다 쓰레기의 큰 원인입니다.\n들고 나온 것은 들고 돌아가세요." },
   { tone: "lesson", title: "유령어업", body: "버려진 그물(유령어구)은 수년 동안 생물을 가두는 ‘유령어업’을 일으킵니다." },
   { tone: "lesson", title: "해변 정화", body: "해변 청소에 참여하면 바다로 들어가기 전 쓰레기를 막는 데 직접 도움이 됩니다." },
   { tone: "lesson", title: "소비가 바다를", body: "덜 사고, 오래 쓰고, 고쳐 쓰는 선택이 해양 쓰레기 감축과 이어집니다." },
@@ -1349,7 +1349,7 @@ export class ExploreEngine {
   _drawSpeechBubble(ctx, x, y, text, lifeNorm = 1) {
     if (!text || lifeNorm <= 0.02) return;
     const s = Math.min(this.w, this.h) * 0.048;
-    const fontPx = Math.max(11, Math.round(s * 0.42));
+    const fontPx = Math.max(10, Math.round(s * 0.42) - 1);
     ctx.save();
     ctx.globalAlpha *= clamp(lifeNorm, 0, 1);
     ctx.font = `600 ${fontPx}px "Pretendard", "Apple SD Gothic Neo", sans-serif`;
