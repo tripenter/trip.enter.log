@@ -147,6 +147,10 @@ export class ExploreEngine {
       busy: 0,
       /** @type {string|null} Trash kind being cleaned (for speech bubble). */
       cleanKind: null,
+      /** Lesson/gripe speech bubble (seconds left). */
+      commentLife: 0,
+      /** @type {string|null} */
+      commentText: null,
     };
 
     /** @type {{ kind: string, x: number, y: number, vy: number, r: number, rot: number, spin: number, settled: boolean, cleaning: boolean, alpha: number }[]} */
@@ -375,7 +379,7 @@ export class ExploreEngine {
     this.visible += (targetVis - this.visible) * Math.min(1, dt * fade);
     if (this.visible < 0.01) {
       this.visible = 0;
-      if (!inDeep) this._setInfo(null);
+      if (!inDeep && this._trashCommentHold <= 0) this._setInfo(null);
     }
     // Nothing left to simulate
     if (this.visible <= 0 && rov.stage === "out") {
@@ -440,6 +444,13 @@ export class ExploreEngine {
     if (this._trashCommentHold > 0) {
       this._trashCommentHold -= dt;
       if (this._trashCommentHold < 0) this._trashCommentHold = 0;
+    }
+    if (this.crab.commentLife > 0) {
+      this.crab.commentLife -= dt;
+      if (this.crab.commentLife <= 0) {
+        this.crab.commentLife = 0;
+        this.crab.commentText = null;
+      }
     }
 
     this._updateDiscovery(dt);
@@ -580,7 +591,10 @@ export class ExploreEngine {
             t.cleanDur = crab.busy;
             crab.cleanKind = t.kind;
             this._addTrashCollected(1);
-            this._setInfo({ key: "trash-clean", ...GEAR_INFO.trash });
+            // Don't overwrite a just-shown lesson/gripe card
+            if (this._trashCommentHold <= 0) {
+              this._setInfo({ key: "trash-clean", ...GEAR_INFO.trash });
+            }
             break;
           }
         }
@@ -672,15 +686,14 @@ export class ExploreEngine {
         this.activeTarget = hit;
         this.targetHold = 0;
       }
-      if (this.targetHold > 0.25) {
-        this._trashCommentHold = 0;
+      // Lesson/gripe stays on top until hold expires
+      if (this.targetHold > 0.25 && this._trashCommentHold <= 0) {
         this._setInfo(hit);
       }
     } else {
       this.targetHold -= dt;
       if (this.targetHold <= 0) {
         this.activeTarget = null;
-        // Keep marine-trash lesson/gripe card until its hold expires
         if (this._trashCommentHold <= 0) this._setInfo(null);
       }
     }
@@ -726,11 +739,13 @@ export class ExploreEngine {
   /**
    * Lesson/gripe around multiples of 5 and 13 — each milestone fires once
    * at a random count in [multiple - 2, multiple + 2].
+   * Only one comment per collect tick (remaining due milestones wait).
    */
   _maybeTrashMilestoneComment() {
     const c = this.trashCollected;
     if (c <= 0) return;
-    let shown = false;
+    /** @type {string[]} */
+    const due = [];
     for (const step of [5, 13]) {
       for (let m = step; m <= c + 2; m += step) {
         const key = `${step}:${m}`;
@@ -739,16 +754,12 @@ export class ExploreEngine {
           this._trashMilestoneAt.set(key, Math.max(1, m + offset));
         }
         if (this._trashMilestoneFired.has(key)) continue;
-        const at = this._trashMilestoneAt.get(key);
-        if (c < at) continue;
-        this._trashMilestoneFired.add(key);
-        if (!shown) {
-          // Milestone pool: gripe preferred, but lesson also allowed
-          this._showTrashComment(Math.random() < 0.55 ? "gripe" : "lesson");
-          shown = true;
-        }
+        if (c >= this._trashMilestoneAt.get(key)) due.push(key);
       }
     }
+    if (!due.length) return;
+    this._trashMilestoneFired.add(due[0]);
+    this._showTrashComment(Math.random() < 0.55 ? "gripe" : "lesson");
   }
 
   /**
@@ -770,13 +781,17 @@ export class ExploreEngine {
     }
     this._lastTrashComment = pick.i;
     const c = pick.c;
+    const label = c.tone === "lesson" ? "해양 쓰레기 교훈" : "크랩스터 불평";
     this._trashCommentHold = 5.5;
     this._setInfo({
       key: `trash-comment-${pick.i}-${Math.floor(this.t * 10)}`,
-      label: c.tone === "lesson" ? "해양 쓰레기 교훈" : "크랩스터 불평",
+      label,
       title: c.title,
       body: c.body,
     });
+    // Canvas speech bubble on Crabster (title — body is on the discover card)
+    this.crab.commentText = `${label} · ${c.title}`;
+    this.crab.commentLife = 5.5;
   }
 
   _setInfo(info) {
@@ -1371,15 +1386,23 @@ export class ExploreEngine {
     ctx.restore();
   }
 
-  /** Speech bubble while Crabster cleans trash — e.g. "깡통 치우는 중..." */
+  /** Crabster bubble: cleaning text takes priority, else lesson/gripe title. */
   _drawCrabBubble(ctx, crab) {
-    if (crab.busy <= 0 || !crab.cleanKind) return;
-    const label = TRASH_LABELS[crab.cleanKind] || "쓰레기";
-    const text = `${label} 치우는 중...`;
     const s = Math.min(this.w, this.h) * 0.048;
-    const life = Math.min(1, (1.5 - Math.min(crab.busy, 1.5)) / 0.12);
-    const fadeOut = crab.busy < 0.2 ? crab.busy / 0.2 : 1;
-    this._drawSpeechBubble(ctx, crab.x, crab.y - s * 1.55, text, Math.min(life, fadeOut));
+    const by = crab.y - s * 1.55;
+    if (crab.busy > 0 && crab.cleanKind) {
+      const label = TRASH_LABELS[crab.cleanKind] || "쓰레기";
+      const text = `${label} 치우는 중...`;
+      const life = Math.min(1, (1.5 - Math.min(crab.busy, 1.5)) / 0.12);
+      const fadeOut = crab.busy < 0.2 ? crab.busy / 0.2 : 1;
+      this._drawSpeechBubble(ctx, crab.x, by, text, Math.min(life, fadeOut));
+      return;
+    }
+    if (crab.commentLife > 0 && crab.commentText) {
+      const life = Math.min(1, (5.5 - Math.min(crab.commentLife, 5.5)) / 0.2);
+      const fadeOut = crab.commentLife < 0.4 ? crab.commentLife / 0.4 : 1;
+      this._drawSpeechBubble(ctx, crab.x, by, crab.commentText, Math.min(life, fadeOut));
+    }
   }
 
   /** Speech bubble while Haemire scoops trash — e.g. "깡통 수거 완료" */
