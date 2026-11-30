@@ -789,8 +789,8 @@ export class ExploreEngine {
       title: c.title,
       body: c.body,
     });
-    // Canvas speech bubble on Crabster (title — body is on the discover card)
-    this.crab.commentText = `${label} · ${c.title}`;
+    // Bubble: ment only (no lesson/gripe label)
+    this.crab.commentText = c.body;
     this.crab.commentLife = 5.5;
   }
 
