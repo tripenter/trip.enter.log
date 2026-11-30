@@ -333,6 +333,13 @@ body {
   cursor: ns-resize;
 }
 
+/* 배지 비주얼은 유지하고 스와이프 히트 영역만 가로·세로 100% 확대(2배) */
+.depth-marker::before {
+  content: "";
+  position: absolute;
+  inset: -50%;
+}
+
 .depth-marker__badge {
   display: flex;
   align-items: center;
