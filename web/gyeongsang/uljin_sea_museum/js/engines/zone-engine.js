@@ -21,10 +21,10 @@ export const ZONES = [
     id: "shallow",
     index: 2,
     key: "SHALLOW SEA",
-    title: "연안 · 해조·암초",
+    title: "연안 · 해조",
     from: 0.16,
     to: 0.32,
-    blurb: "동해 연안에서 볼 수 있는 해조류·암초와 어류 군집. 물고기 클릭 시 정보가 표시됩니다.",
+    blurb: "동해 연안에서 볼 수 있는 해조류와 어류 군집. 물고기 클릭 시 정보가 표시됩니다.",
     species: ["grouper", "flat", "snapper", "angel", "mackerel"],
     particle: "silt",
   },
@@ -68,7 +68,7 @@ export const ZONES = [
     title: "열수분출공 생태계",
     from: 0.8,
     to: 1.01,
-    blurb: "열수분출공·관벌레 등 화학합성 생태계와 마린스노우 연출. 교육용 심해 탐험 기록입니다.",
+    blurb: "열수분출공 생태계 연출. 가라앉는 쓰레기와 크랩스터의 수거 장면이 나타납니다.",
     species: ["flat", "grouper"],
     particle: "vent",
     disclaimer: "",
@@ -207,13 +207,6 @@ export class ZoneEngine {
       });
     }
     this.rocks = [];
-    for (let i = 0; i < 7; i += 1) {
-      this.rocks.push({
-        x: w * (0.08 + Math.random() * 0.84),
-        y: h * (0.78 + Math.random() * 0.16),
-        r: h * (0.03 + Math.random() * 0.05),
-      });
-    }
     this.lightShafts = [];
     for (let i = 0; i < (this.reducedMotion ? 3 : 6); i += 1) {
       this.lightShafts.push({
@@ -913,21 +906,7 @@ export class ZoneEngine {
   _drawShallow(ctx, a) {
     ctx.save();
     ctx.globalAlpha = a;
-    // Rocks
-    for (const rock of this.rocks) {
-      ctx.fillStyle = "rgba(55, 62, 58, 0.75)";
-      ctx.beginPath();
-      ctx.ellipse(rock.x, rock.y, rock.r * 1.5, rock.r * 0.7, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "rgba(80, 90, 78, 0.55)";
-      ctx.beginPath();
-      ctx.moveTo(rock.x - rock.r, rock.y);
-      ctx.lineTo(rock.x - rock.r * 0.2, rock.y - rock.r * 1.3);
-      ctx.lineTo(rock.x + rock.r, rock.y);
-      ctx.closePath();
-      ctx.fill();
-    }
-    // Kelp
+    // Kelp only (no reef rocks)
     for (const k of this.kelp) {
       const sway = Math.sin(this.t * 1.1 + k.phase) * 18;
       ctx.strokeStyle = "rgba(40, 110, 70, 0.75)";

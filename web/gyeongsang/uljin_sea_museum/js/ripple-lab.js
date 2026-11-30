@@ -68,7 +68,10 @@ function boot() {
   input.on("down", ({ x, y }) => {
     water.splash(x, y);
     const pf = mapTo(fishCanvas, x, y);
-    fish.gatherAt(pf.x, pf.y);
+    // Haemire on stage: click steers the ROV only (no fish gather)
+    if (!explore.isHaemirePresent()) {
+      fish.gatherAt(pf.x, pf.y);
+    }
     const pz = mapTo(zoneCanvas, x, y);
     zone.pulseAt(pz.x, pz.y);
     const pe = mapTo(exploreCanvas, x, y);
@@ -98,16 +101,12 @@ function boot() {
   fish.syncDepth(0);
   zone.setDepth(0);
   explore.setDepth(0);
-  const fishLabel = document.querySelector("[data-fish-label]");
   const depthPct = document.querySelector("[data-depth-pct]");
   const depthGauge = document.querySelector("[data-depth-gauge]");
   const depthMarker = document.querySelector("[data-depth-marker]");
 
   const syncDepthUi = () => {
     const pct = Math.round(water.depth * 100);
-    if (fishLabel) {
-      fishLabel.textContent = `물고기 ${fish.fishes.length}마리`;
-    }
     if (depthPct) {
       depthPct.textContent = `${pct}%`;
     }

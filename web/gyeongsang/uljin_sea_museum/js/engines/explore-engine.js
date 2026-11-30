@@ -7,6 +7,10 @@
 
 /** Deep sea zone start (ZONE 05). Fade out again when scrolling back above this. */
 const ACTIVATE_DEPTH = 0.62;
+/** ZONE 06 vent — trash falls and Crabster cleans it. */
+const VENT_DEPTH = 0.8;
+
+const TRASH_KINDS = ["can", "bottle", "toy", "bag", "cup"];
 
 const FISH_INFO = {
   mackerel: { title: "고등어 무리", body: "동해 표층~중층에서 무리지어 헤엄치는 대표 어종입니다." },
@@ -31,6 +35,10 @@ const GEAR_INFO = {
   ridge: {
     title: "해저 암반 지형",
     body: "울진 연안 바닷속전망대 주변에서 볼 수 있는 암반·모래 경계 지대입니다.",
+  },
+  trash: {
+    title: "해저 쓰레기 수거",
+    body: "크랩스터가 가라앉은 빈 깡통·장난감 등 쓰레기를 잠시 멈춰 치우고 다시 걸어갑니다.",
   },
 };
 
@@ -82,7 +90,13 @@ export class ExploreEngine {
       facing: 1,
       gait: 0,
       speed: 28,
+      /** Seconds left while cleaning trash (paused). */
+      busy: 0,
     };
+
+    /** @type {{ kind: string, x: number, y: number, vy: number, r: number, rot: number, spin: number, settled: boolean, cleaning: boolean, alpha: number }[]} */
+    this.trash = [];
+    this._trashSpawnCD = 1.5;
 
     // Seafloor ridge hotspots (canvas space, updated on resize)
     this.ridges = [];
@@ -148,6 +162,11 @@ export class ExploreEngine {
 
   clearPointer() {
     this.pointer.active = false;
+  }
+
+  /** True while Haemire is entering, active, or exiting (on-stage). */
+  isHaemirePresent() {
+    return this.rov.stage !== "out";
   }
 
   /**
@@ -286,16 +305,18 @@ export class ExploreEngine {
       this._beginRovExit();
     }
 
-    // Keep explore layer visible while Haemire is entering/exiting
-    const rovOnStage = rov.stage !== "out";
-    const targetVis = inDeep || rovOnStage ? 1 : 0;
+    // Deep veil / crabster follow depth only — brightness matches zone even while Haemire exits
+    const targetVis = inDeep ? 1 : 0;
     const fadeIn = this.reducedMotion ? 1.2 : 2.2;
     const fadeOut = this.reducedMotion ? 3.5 : 5.5;
     const fade = targetVis > this.visible ? fadeIn : fadeOut;
     this.visible += (targetVis - this.visible) * Math.min(1, dt * fade);
-    if (this.visible < 0.01 && targetVis === 0 && rov.stage === "out") {
+    if (this.visible < 0.01) {
       this.visible = 0;
-      this._setInfo(null);
+      if (!inDeep) this._setInfo(null);
+    }
+    // Nothing left to simulate
+    if (this.visible <= 0 && rov.stage === "out") {
       return;
     }
 
@@ -351,20 +372,121 @@ export class ExploreEngine {
       }
     }
 
-    // Crabster walk
-    this.crab.gait += dt * 3.2 * motion;
-    this.crab.x += this.crab.facing * this.crab.speed * dt * motion;
-    const margin = this.w * 0.08;
-    if (this.crab.x > this.w - margin) {
-      this.crab.x = this.w - margin;
-      this.crab.facing = -1;
-    } else if (this.crab.x < margin) {
-      this.crab.x = margin;
-      this.crab.facing = 1;
-    }
-    this.crab.y = this.h * 0.9 + Math.sin(this.crab.gait * 2) * 2;
+    // ZONE 06 trash + Crabster walk / clean
+    this._updateTrashAndCrab(dt, motion);
 
     this._updateDiscovery(dt);
+  }
+
+  _floorY() {
+    return this.h * 0.9;
+  }
+
+  _spawnTrash() {
+    const kind = TRASH_KINDS[Math.floor(Math.random() * TRASH_KINDS.length)];
+    const r = Math.min(this.w, this.h) * (0.018 + Math.random() * 0.014);
+    this.trash.push({
+      kind,
+      x: this.w * (0.1 + Math.random() * 0.8),
+      y: -r * 2 - Math.random() * this.h * 0.08,
+      vy: this.h * (0.12 + Math.random() * 0.1),
+      r,
+      rot: Math.random() * Math.PI * 2,
+      spin: (Math.random() - 0.5) * 1.8,
+      settled: false,
+      cleaning: false,
+      alpha: 1,
+    });
+  }
+
+  _updateTrashAndCrab(dt, motion) {
+    const inVent = this.depth >= VENT_DEPTH && this.visible > 0.2;
+    const floor = this._floorY();
+    const crab = this.crab;
+
+    if (!inVent) {
+      // Leave ZONE 06 → clear leftover trash quickly
+      for (const t of this.trash) {
+        t.alpha -= dt * 2.5;
+        t.cleaning = true;
+      }
+      this.trash = this.trash.filter((t) => t.alpha > 0.05);
+      crab.busy = 0;
+    } else {
+      this._trashSpawnCD -= dt;
+      const maxTrash = this.reducedMotion ? 4 : 8;
+      if (this._trashSpawnCD <= 0 && this.trash.length < maxTrash) {
+        this._spawnTrash();
+        this._trashSpawnCD = 2.2 + Math.random() * 2.8;
+      }
+
+      for (const t of this.trash) {
+        if (t.cleaning) {
+          // Fade across the 2–3s clean pause
+          t.alpha -= dt / 2.4;
+          continue;
+        }
+        if (!t.settled) {
+          t.vy += this.h * 0.08 * dt;
+          t.y += t.vy * dt;
+          t.rot += t.spin * dt;
+          t.x += Math.sin(this.t * 1.4 + t.rot) * 8 * dt;
+          if (t.y + t.r * 0.4 >= floor) {
+            t.y = floor - t.r * 0.35;
+            t.vy = 0;
+            t.settled = true;
+            t.spin *= 0.15;
+          }
+        } else {
+          t.rot += t.spin * dt * 0.2;
+        }
+      }
+      this.trash = this.trash.filter((t) => t.alpha > 0.05);
+    }
+
+    // Cleaning pause
+    if (crab.busy > 0) {
+      crab.busy -= dt;
+      if (crab.busy <= 0) {
+        crab.busy = 0;
+        for (const t of this.trash) {
+          if (t.cleaning) t.alpha = 0;
+        }
+        this.trash = this.trash.filter((t) => t.alpha > 0.05);
+      }
+      crab.y = floor + Math.sin(this.t * 3) * 1.5;
+      // Keep gait frozen while busy
+      return;
+    }
+
+    // Walk when not cleaning
+    if (this.visible > 0.05) {
+      crab.gait += dt * 3.2 * motion;
+      crab.x += crab.facing * crab.speed * dt * motion;
+      const margin = this.w * 0.08;
+      if (crab.x > this.w - margin) {
+        crab.x = this.w - margin;
+        crab.facing = -1;
+      } else if (crab.x < margin) {
+        crab.x = margin;
+        crab.facing = 1;
+      }
+      crab.y = floor + Math.sin(crab.gait * 2) * 2;
+
+      // Overlap settled trash → pause 2–3s and remove
+      if (inVent) {
+        const hitR = Math.min(this.w, this.h) * 0.055;
+        for (const t of this.trash) {
+          if (!t.settled || t.cleaning) continue;
+          if (Math.hypot(crab.x - t.x, crab.y - t.y) < hitR + t.r) {
+            t.cleaning = true;
+            crab.busy = 2 + Math.random();
+            this._setInfo({ key: "trash-clean", ...GEAR_INFO.trash });
+            break;
+          }
+        }
+      }
+    }
   }
 
   _lightOrigin() {
@@ -482,27 +604,119 @@ export class ExploreEngine {
   render() {
     const { ctx, w, h } = this;
     ctx.clearRect(0, 0, w, h);
-    if (this.visible <= 0.01) return;
+    const rovOn = this.rov.stage !== "out";
+    if (this.visible <= 0.01 && !rovOn) return;
 
-    const a = this.visible;
-    ctx.save();
-    ctx.globalAlpha = a;
-
-    // Seafloor silhouette + ridges (dim until lit)
-    this._drawSeafloor(ctx);
-
-    // Crabster
-    this._drawCrabster(ctx, this.crab);
-
-    // Ambient deep veil (spotlight punches through)
-    this._drawSpotlightVeil(ctx);
-
-    // Haemire + beam (hidden while fully off-stage)
-    if (this.rov.stage !== "out") {
-      this._drawHaemire(ctx, this.rov);
+    // Deep seafloor + dark veil tied to depth (fades with zone when scrolling up)
+    if (this.visible > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = this.visible;
+      this._drawSeafloor(ctx);
+      this._drawAllTrash(ctx);
+      this._drawCrabster(ctx, this.crab);
+      this._drawSpotlightVeil(ctx);
+      ctx.restore();
     }
 
-    ctx.restore();
+    // Haemire keeps swimming out/in at full opacity regardless of veil fade
+    if (rovOn) {
+      ctx.save();
+      ctx.globalAlpha = 1;
+      this._drawHaemire(ctx, this.rov);
+      ctx.restore();
+    }
+  }
+
+  _drawAllTrash(ctx) {
+    for (const t of this.trash) {
+      if (t.alpha <= 0.05) continue;
+      ctx.save();
+      ctx.globalAlpha *= t.alpha;
+      ctx.translate(t.x, t.y);
+      ctx.rotate(t.rot);
+      this._drawTrashItem(ctx, t);
+      ctx.restore();
+    }
+  }
+
+  _drawTrashItem(ctx, t) {
+    const r = t.r;
+    switch (t.kind) {
+      case "can": {
+        ctx.fillStyle = "#9aa3aa";
+        ctx.fillRect(-r * 0.7, -r * 0.95, r * 1.4, r * 1.9);
+        ctx.fillStyle = "#c5ced4";
+        ctx.fillRect(-r * 0.7, -r * 0.95, r * 1.4, r * 0.28);
+        ctx.fillStyle = "#e85a3a";
+        ctx.fillRect(-r * 0.55, -r * 0.2, r * 1.1, r * 0.55);
+        break;
+      }
+      case "bottle": {
+        ctx.fillStyle = "rgba(70, 160, 110, 0.85)";
+        ctx.beginPath();
+        ctx.roundRect(-r * 0.45, -r * 0.5, r * 0.9, r * 1.5, r * 0.2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(90, 180, 130, 0.9)";
+        ctx.fillRect(-r * 0.22, -r * 1.15, r * 0.44, r * 0.7);
+        ctx.fillStyle = "#2a3036";
+        ctx.fillRect(-r * 0.28, -r * 1.25, r * 0.56, r * 0.18);
+        break;
+      }
+      case "toy": {
+        // Simple rubber-duck silhouette
+        ctx.fillStyle = "#f5c400";
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.15, r * 0.85, r * 0.55, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(r * 0.45, -r * 0.35, r * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#e07020";
+        ctx.beginPath();
+        ctx.ellipse(r * 0.75, -r * 0.3, r * 0.22, r * 0.12, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#1a1e22";
+        ctx.beginPath();
+        ctx.arc(r * 0.55, -r * 0.42, r * 0.07, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+      }
+      case "bag": {
+        ctx.fillStyle = "rgba(230, 235, 240, 0.55)";
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.7, -r * 0.3);
+        ctx.quadraticCurveTo(-r * 0.9, r * 0.4, -r * 0.3, r * 0.9);
+        ctx.quadraticCurveTo(0, r * 1.1, r * 0.35, r * 0.85);
+        ctx.quadraticCurveTo(r * 0.95, r * 0.3, r * 0.65, -r * 0.25);
+        ctx.quadraticCurveTo(r * 0.2, -r * 0.7, -r * 0.15, -r * 0.55);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "rgba(180, 190, 200, 0.6)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        break;
+      }
+      case "cup":
+      default: {
+        ctx.fillStyle = "#f0e6d8";
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.7, -r * 0.7);
+        ctx.lineTo(r * 0.7, -r * 0.7);
+        ctx.lineTo(r * 0.5, r * 0.95);
+        ctx.lineTo(-r * 0.5, r * 0.95);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#2a3036";
+        ctx.fillRect(-r * 0.75, -r * 0.85, r * 1.5, r * 0.22);
+        ctx.strokeStyle = "#c45a2a";
+        ctx.lineWidth = Math.max(1.5, r * 0.12);
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.55, 0);
+        ctx.lineTo(r * 0.55, 0);
+        ctx.stroke();
+        break;
+      }
+    }
   }
 
   _drawSeafloor(ctx) {
