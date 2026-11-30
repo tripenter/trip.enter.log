@@ -22,23 +22,39 @@
 
     <div class="lab">
       <canvas id="water-canvas" aria-label="인터랙티브 수면. 마우스를 움직이거나 클릭하세요."></canvas>
+      <canvas id="zone-canvas" aria-hidden="true"></canvas>
       <canvas id="fish-canvas" aria-hidden="true"></canvas>
+      <canvas id="explore-canvas" aria-hidden="true"></canvas>
       <aside class="lab-hud">
         <p class="lab-hud__title">BELOW · PHASE 1</p>
         <p class="lab-hud__hint">
-          Water Ripple Engine + Fish<br />
-          마우스 이동 → 잔물결 · 물고기 회피<br />
-          클릭 → 큰 파문 · 물고기 집합 후 1~3초 뒤 흩어짐<br />
-          스크롤 → 수면(밝음)에서 심해(진한 색)로<br />
-          5%마다 물고기 7~12마리 등장<br />
+          Water Ripple Engine + Fish · 수심별 생태계<br />
+          마우스 이동 → 잔물결 · 기포 · 입자 · 해류<br />
+          클릭 → 소나 파동 · 파문 · 생물 외곽선<br />
+          스크롤 → ZONE 01~06 · 수심별 조명<br />
+          중층~심해 → 대형 생물 스침 / 60%↑ 잠수정<br />
           <span data-fish-label>물고기 0마리</span>
         </p>
+      </aside>
+
+      <aside class="discover-card" data-discover-card hidden>
+        <p class="discover-card__label" data-discover-label>발견</p>
+        <p class="discover-card__title" data-discover-title></p>
+        <p class="discover-card__body" data-discover-body></p>
       </aside>
 
       <div class="depth-gauge" data-depth-gauge aria-label="수심감">
         <div class="depth-gauge__rail">
           <div class="depth-marker" data-depth-marker>
-            <span data-depth-pct>0%</span><span class="depth-marker__arrow" aria-hidden="true">►</span>
+            <aside class="zone-hud" data-zone-hud aria-live="polite">
+              <p class="zone-hud__key" data-zone-key>OCEAN SURFACE</p>
+              <p class="zone-hud__title" data-zone-title>ZONE 01 · 수면 · 햇살</p>
+              <p class="zone-hud__blurb" data-zone-blurb></p>
+              <p class="zone-hud__note" data-zone-note hidden></p>
+            </aside>
+            <div class="depth-marker__badge">
+              <span data-depth-pct>0%</span><span class="depth-marker__arrow" aria-hidden="true">►</span>
+            </div>
           </div>
           <div class="depth-tower" aria-hidden="true">
             <div class="depth-tower__funnel">

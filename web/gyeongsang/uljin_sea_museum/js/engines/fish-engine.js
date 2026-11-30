@@ -101,14 +101,19 @@ const SPECIES = [
   },
 ];
 
-function pickSpecies() {
-  const total = SPECIES.reduce((s, sp) => s + sp.weight, 0);
+function pickSpecies(preferIds = null) {
+  let pool = SPECIES;
+  if (preferIds && preferIds.length) {
+    const filtered = SPECIES.filter((sp) => preferIds.includes(sp.id));
+    if (filtered.length) pool = filtered;
+  }
+  const total = pool.reduce((s, sp) => s + sp.weight, 0);
   let r = Math.random() * total;
-  for (const sp of SPECIES) {
+  for (const sp of pool) {
     r -= sp.weight;
     if (r <= 0) return sp;
   }
-  return SPECIES[0];
+  return pool[0];
 }
 
 function lerpColor(a, b, t) {
@@ -151,6 +156,10 @@ export class FishEngine {
     this.raf = 0;
     this.running = false;
     this._last = 0;
+    /** @type {{ x: number, y: number }} */
+    this.zoneDrift = { x: 0, y: 0 };
+    /** @type {string[] | null} preferred species ids for current zone */
+    this.zoneSpecies = null;
 
     this.resize = this.resize.bind(this);
     window.addEventListener("resize", this.resize);
@@ -202,10 +211,36 @@ export class FishEngine {
   /**
    * @param {{ wave?: number, mode?: "inside" | "enter" | "exit" }} [opts]
    */
+  setZoneDrift(x, y) {
+    this.zoneDrift.x = x;
+    this.zoneDrift.y = y;
+  }
+
+  setZoneSpecies(ids) {
+    this.zoneSpecies = Array.isArray(ids) && ids.length ? ids : null;
+  }
+
+  /**
+   * Nearest fish within radius (canvas px), or null.
+   */
+  pickNear(x, y, radius = 48) {
+    let best = null;
+    let bestD = radius * radius;
+    for (const f of this.fishes) {
+      if (f.alpha < 0.35 || f.state === STATES.EXITING) continue;
+      const d = (f.x - x) ** 2 + (f.y - y) ** 2;
+      if (d < bestD) {
+        bestD = d;
+        best = f;
+      }
+    }
+    return best;
+  }
+
   createFish(opts = {}) {
     const w = this.canvas.width;
     const h = this.canvas.height;
-    const species = pickSpecies();
+    const species = pickSpecies(this.zoneSpecies);
     const size =
       (species.size[0] + Math.random() * (species.size[1] - species.size[0])) * 1.2;
     const speed = 35 + Math.random() * 75;
@@ -270,7 +305,26 @@ export class FishEngine {
       scatterVx: 0,
       scatterVy: 0,
       enterTimer: mode === "enter" ? 2.5 + Math.random() * 2.5 : 0,
+      outlineUntil: 0,
     };
+  }
+
+  /**
+   * Sonar ring expansion: fish crossing the ring get a brief cyan outline.
+   * @param {{ x: number, y: number, r: number, prevR: number }[]} sonars
+   */
+  applySonar(sonars) {
+    if (!sonars?.length) return;
+    const now = performance.now();
+    for (const s of sonars) {
+      for (const f of this.fishes) {
+        if (f.state === STATES.EXITING) continue;
+        const dist = Math.hypot(f.x - s.x, f.y - s.y);
+        if (dist >= s.prevR && dist <= s.r + f.size * 0.6) {
+          f.outlineUntil = now + 700 + Math.random() * 400;
+        }
+      }
+    }
   }
 
   /**
@@ -283,7 +337,7 @@ export class FishEngine {
 
     while (this.unlockedTier < tiers) {
       this.unlockedTier += 1;
-      const n = this.reducedMotion ? randInt(7, 9) : randInt(7, 12);
+      const n = this.reducedMotion ? randInt(4, 6) : randInt(4, 8);
       this.waveCounts[this.unlockedTier] = n;
       for (let i = 0; i < n; i += 1) {
         this.fishes.push(this.createFish({ wave: this.unlockedTier, mode: "enter" }));
@@ -462,8 +516,11 @@ export class FishEngine {
         }
       }
 
-      f.x += f.vx * dt;
-      f.y += f.vy * dt;
+      // Zone current / ambient drift (stronger while swimming)
+      const driftMul =
+        f.state === STATES.GATHERING || f.state === STATES.ESCAPING ? 0.25 : 1;
+      f.x += (f.vx + this.zoneDrift.x * driftMul) * dt;
+      f.y += (f.vy + this.zoneDrift.y * driftMul) * dt;
 
       const m = 40;
       if (f.x < -m) f.x = w + m;
@@ -500,6 +557,18 @@ export class FishEngine {
     ctx.scale(facing, 1);
     ctx.rotate(tilt + wag * 0.2);
     ctx.globalAlpha = f.alpha;
+
+    // Sonar silhouette flash
+    if (f.outlineUntil && performance.now() < f.outlineUntil) {
+      const pulse = 0.45 + Math.sin(performance.now() * 0.02) * 0.2;
+      ctx.save();
+      ctx.strokeStyle = `rgba(140, 230, 245, ${pulse})`;
+      ctx.lineWidth = Math.max(1.5, s * 0.08);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, s * 0.95, bodyH * 1.05, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Tail
     this.drawTail(ctx, sp.fins, s, bodyH, c0, c1, tailWag);
