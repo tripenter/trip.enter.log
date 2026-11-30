@@ -31,10 +31,11 @@
           수거한 쓰레기 <strong data-trash-count-num>0</strong>
         </p>
         <p class="lab-hud__hint">
-          스크롤해서 더 깊은 심해로 들어가 볼 수 있습니다.<br />
-          마우스 클릭으로 어류들을 모으세요.<br />
-          마우스를 어류들은 무서워해요.<br />
-          더 깊이 내려갈 수록 어류가 더 많이 살아요.
+          스크롤하거나 오른쪽 수심탑을 밀어 더 깊은 심해로 들어가 보세요.<br />
+          터치·마우스가 없는 기기는 수심탑을 위·아래로 드래그하세요.<br />
+          화면을 누르면 어류들이 모입니다.<br />
+          포인터를 어류들은 무서워해요.<br />
+          더 깊이 내려갈수록 어류가 더 많이 살아요.
         </p>
       </aside>
 
@@ -44,8 +45,19 @@
         <p class="discover-card__body" data-discover-body></p>
       </aside>
 
-      <div class="depth-gauge" data-depth-gauge aria-label="수심감">
-        <div class="depth-gauge__rail">
+      <div
+        class="depth-gauge"
+        data-depth-gauge
+        role="slider"
+        tabindex="0"
+        aria-label="수심"
+        aria-orientation="vertical"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+        aria-valuetext="수심 0%"
+      >
+        <div class="depth-gauge__rail" data-depth-rail>
           <div class="depth-marker" data-depth-marker>
             <aside class="zone-hud" data-zone-hud aria-live="polite">
               <p class="zone-hud__key" data-zone-key>OCEAN SURFACE</p>

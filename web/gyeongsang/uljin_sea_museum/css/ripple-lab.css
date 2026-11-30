@@ -218,8 +218,24 @@ body {
   z-index: 6;
   width: 7.6rem;
   overflow: visible;
-  pointer-events: none;
+  pointer-events: auto;
+  touch-action: none;
   user-select: none;
+  cursor: ns-resize;
+  outline: none;
+}
+
+.depth-gauge:focus-visible {
+  outline: 2px solid rgba(88, 196, 211, 0.85);
+  outline-offset: 2px;
+}
+
+.depth-gauge.is-dragging {
+  cursor: grabbing;
+}
+
+.depth-gauge.is-dragging .depth-marker {
+  transition: none;
 }
 
 .depth-gauge__rail {
@@ -227,6 +243,7 @@ body {
   width: 100%;
   height: 100%;
   overflow: visible;
+  pointer-events: auto;
 }
 
 .depth-marker {
@@ -250,6 +267,7 @@ body {
   white-space: nowrap;
   transition: top 0.12s ease-out;
   z-index: 2;
+  pointer-events: none;
 }
 
 .depth-marker__badge {
@@ -520,6 +538,15 @@ body {
 
   .depth-tower {
     width: 2.9rem;
+  }
+}
+
+/* 터치·펜: 수심탑 히트 영역을 조금 넓힌다 */
+@media (pointer: coarse) {
+  .depth-gauge {
+    width: max(6.8rem, 22vw);
+    right: 0;
+    padding-left: 0.75rem;
   }
 }
 
