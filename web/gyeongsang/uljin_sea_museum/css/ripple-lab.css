@@ -62,14 +62,28 @@ body {
 #explore-canvas {
   position: absolute;
   inset: 0;
-  z-index: 3;
+  /* ZONE 패널(depth-gauge)보다 위 — 쓰레기·크랩스터가 ZONE 위를 가리도록 */
+  z-index: 7;
   pointer-events: none;
 }
 
-/* Attached to depth-marker (left of % ►), moves with depth */
+.left-hud-stack {
+  position: fixed;
+  left: 1rem;
+  top: 4.6rem;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  max-width: min(20rem, calc(100vw - 2rem));
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Landscape: follows depth marker via JS. Portrait: under tip with 5px gap. */
 .zone-hud {
-  position: relative;
-  flex: 0 1 auto;
+  position: fixed;
   width: max-content;
   max-width: min(15rem, calc(100vw - 9rem));
   padding: 0.55rem 0.7rem;
@@ -81,6 +95,7 @@ body {
   white-space: normal;
   text-align: left;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
 }
 
 .zone-hud__key {
@@ -118,7 +133,8 @@ body {
   position: fixed;
   left: 1rem;
   bottom: 1.25rem;
-  z-index: 7;
+  /* explore-canvas(7)보다 아래 — 크랩스터·해미래·쓰레기가 패널 위를 가림 */
+  z-index: 5;
   max-width: min(22rem, calc(100vw - 2rem));
   padding: 0.9rem 1.05rem;
   border-radius: 0.85rem;
@@ -132,6 +148,13 @@ body {
 
 .discover-card[hidden] {
   display: none;
+}
+
+/* 세로가 가로보다 긴 화면에서는 탐조등 발견 패널을 숨긴다 */
+@media (max-aspect-ratio: 1/1) {
+  .discover-card {
+    display: none !important;
+  }
 }
 
 .discover-card__label {
@@ -204,6 +227,44 @@ body {
   color: rgba(196, 243, 242, 0.78);
 }
 
+.portrait-depth-tip {
+  display: none;
+  position: static;
+  margin: 0;
+  padding: 0.65rem 0.9rem;
+  border-radius: 0.75rem;
+  background: rgba(4, 16, 24, 0.62);
+  border: 1px solid rgba(88, 196, 211, 0.32);
+  backdrop-filter: blur(8px);
+  color: rgba(232, 247, 248, 0.92);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  text-align: left;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* 세로가 가로보다 긴 화면: BELOW 패널 숨기고 안내+ZONE을 왼쪽에 고정 */
+@media (max-aspect-ratio: 1/1) {
+  .lab-hud {
+    display: none !important;
+  }
+
+  .left-hud-stack {
+    z-index: 9;
+    gap: 5px;
+  }
+
+  .portrait-depth-tip {
+    display: block;
+  }
+
+  .zone-hud {
+    position: static;
+    max-width: min(20rem, calc(100vw - 2rem));
+  }
+}
+
 /* Keep site-nav above the full-bleed canvas */
 .site-nav {
   z-index: 30;
@@ -218,10 +279,10 @@ body {
   z-index: 6;
   width: 7.6rem;
   overflow: visible;
-  pointer-events: auto;
+  /* 탑 본체는 통과 — 수심 마커만 드래그 가능 */
+  pointer-events: none;
   touch-action: none;
   user-select: none;
-  cursor: ns-resize;
   outline: none;
 }
 
@@ -243,7 +304,7 @@ body {
   width: 100%;
   height: 100%;
   overflow: visible;
-  pointer-events: auto;
+  pointer-events: none;
 }
 
 .depth-marker {
@@ -267,7 +328,9 @@ body {
   white-space: nowrap;
   transition: top 0.12s ease-out;
   z-index: 2;
-  pointer-events: none;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: ns-resize;
 }
 
 .depth-marker__badge {

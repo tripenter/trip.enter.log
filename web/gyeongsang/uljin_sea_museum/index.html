@@ -26,18 +26,25 @@
       <canvas id="fish-canvas" aria-hidden="true"></canvas>
       <canvas id="explore-canvas" aria-hidden="true"></canvas>
       <aside class="lab-hud">
-        <p class="lab-hud__title">BELOW · PHASE 1</p>
         <p class="lab-hud__stat" data-trash-count hidden>
           수거한 쓰레기 <strong data-trash-count-num>0</strong>
         </p>
         <p class="lab-hud__hint">
-          스크롤하거나 오른쪽 수심탑을 밀어 더 깊은 심해로 들어가 보세요.<br />
-          터치·마우스가 없는 기기는 수심탑을 위·아래로 드래그하세요.<br />
-          화면을 누르면 어류들이 모입니다.<br />
-          포인터를 어류들은 무서워해요.<br />
-          더 깊이 내려갈수록 어류가 더 많이 살아요.
+          휠스크롤: 심해로 갑니다.<br />
+          클릭: <span data-lab-click-hint>물고기를 불러보세요.</span>
         </p>
       </aside>
+      <div class="left-hud-stack" data-left-hud-stack>
+        <p class="portrait-depth-tip" data-portrait-depth-tip>
+          바다전망대를 위아래로 스와이프해서 심해로 가볼까요?
+        </p>
+        <aside class="zone-hud" data-zone-hud aria-live="polite">
+          <p class="zone-hud__key" data-zone-key>OCEAN SURFACE</p>
+          <p class="zone-hud__title" data-zone-title>ZONE 01 · 수면 · 햇살</p>
+          <p class="zone-hud__blurb" data-zone-blurb></p>
+          <p class="zone-hud__note" data-zone-note hidden></p>
+        </aside>
+      </div>
 
       <aside class="discover-card" data-discover-card hidden>
         <p class="discover-card__label" data-discover-label>발견</p>
@@ -59,12 +66,6 @@
       >
         <div class="depth-gauge__rail" data-depth-rail>
           <div class="depth-marker" data-depth-marker>
-            <aside class="zone-hud" data-zone-hud aria-live="polite">
-              <p class="zone-hud__key" data-zone-key>OCEAN SURFACE</p>
-              <p class="zone-hud__title" data-zone-title>ZONE 01 · 수면 · 햇살</p>
-              <p class="zone-hud__blurb" data-zone-blurb></p>
-              <p class="zone-hud__note" data-zone-note hidden></p>
-            </aside>
             <div class="depth-marker__badge">
               <span data-depth-pct>0%</span><span class="depth-marker__arrow" aria-hidden="true">►</span>
             </div>

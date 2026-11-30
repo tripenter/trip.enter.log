@@ -801,6 +801,11 @@ export class ExploreEngine {
       this.infoEl.removeAttribute("data-key");
       return;
     }
+    // Portrait / tall viewport: keep discovery card off-screen
+    if (typeof window !== "undefined" && window.innerWidth < window.innerHeight) {
+      this.infoEl.hidden = true;
+      return;
+    }
     if (this.infoEl.getAttribute("data-key") === info.key && !this.infoEl.hidden) return;
     this.infoEl.setAttribute("data-key", info.key);
     this.infoEl.hidden = false;

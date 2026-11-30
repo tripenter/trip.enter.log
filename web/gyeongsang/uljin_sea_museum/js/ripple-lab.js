@@ -44,8 +44,14 @@ function boot() {
     return { x: x * sx, y: y * sy };
   };
 
+  const isPortraitViewport = () => window.innerWidth < window.innerHeight;
+
   const showDiscover = (label, info, key) => {
     if (!discoverCard || !info) return;
+    if (isPortraitViewport()) {
+      discoverCard.hidden = true;
+      return;
+    }
     discoverCard.hidden = false;
     discoverCard.setAttribute("data-key", key || info.title);
     const lab = discoverCard.querySelector("[data-discover-label]");
@@ -106,6 +112,25 @@ function boot() {
   const depthGauge = document.querySelector("[data-depth-gauge]");
   const depthRail = document.querySelector("[data-depth-rail]");
   const depthMarker = document.querySelector("[data-depth-marker]");
+  const zoneHud = document.querySelector("[data-zone-hud]");
+
+  const syncZoneHudPosition = () => {
+    if (!zoneHud) return;
+    if (isPortraitViewport()) {
+      zoneHud.style.left = "";
+      zoneHud.style.top = "";
+      zoneHud.style.transform = "";
+      return;
+    }
+    if (!depthMarker) return;
+    const badge = depthMarker.querySelector(".depth-marker__badge") || depthMarker;
+    const rect = badge.getBoundingClientRect();
+    const gap = 8;
+    const hudW = zoneHud.offsetWidth || 0;
+    zoneHud.style.left = `${Math.max(8, rect.left - hudW - gap)}px`;
+    zoneHud.style.top = `${rect.top + rect.height / 2}px`;
+    zoneHud.style.transform = "translateY(-50%)";
+  };
 
   const syncDepthUi = () => {
     const pct = Math.round(water.depth * 100);
@@ -126,6 +151,7 @@ function boot() {
     explore.setDepth(water.depth);
     const z = zone.getZone();
     fish.setZoneSpecies(z.species);
+    syncZoneHudPosition();
   };
 
   const depthFromClientY = (clientY) => {
@@ -143,16 +169,35 @@ function boot() {
     syncDepthUi();
   };
 
+  const clickHint = document.querySelector("[data-lab-click-hint]");
+  let lastClickHintHaemire = null;
+  const syncClickHint = () => {
+    if (!clickHint) return;
+    const haemireOn = explore.isHaemirePresent();
+    if (haemireOn === lastClickHintHaemire) return;
+    lastClickHintHaemire = haemireOn;
+    clickHint.textContent = haemireOn ? "탐사정을 조종해요." : "물고기를 불러보세요.";
+  };
+
   // Zone drift + sonar outline sync
   const bridge = () => {
     const d = zone.getDrift();
     fish.setZoneDrift(d.x, d.y);
     fish.applySonar(zone.getSonars());
+    syncClickHint();
+    if (!isPortraitViewport()) syncZoneHudPosition();
     requestAnimationFrame(bridge);
   };
   requestAnimationFrame(bridge);
 
   syncDepthUi();
+
+  window.addEventListener("resize", () => {
+    if (discoverCard && isPortraitViewport()) {
+      discoverCard.hidden = true;
+    }
+    syncZoneHudPosition();
+  });
 
   waterCanvas.addEventListener(
     "wheel",
@@ -164,47 +209,60 @@ function boot() {
     { passive: false }
   );
 
-  // Touch / drag on the depth tower (PC wheel still works on the canvas)
-  if (depthGauge) {
+  // Depth changes only by swiping the depth marker (not by tapping the tower)
+  const depthHandle = depthMarker || depthGauge;
+  if (depthHandle && depthGauge) {
     let depthDragging = false;
+    let depthArmed = false;
     let depthPointerId = null;
+    let depthStartY = 0;
+    const DEPTH_DRAG_THRESHOLD_PX = 8;
 
     const endDepthDrag = (event) => {
-      if (!depthDragging) return;
       if (depthPointerId != null && event.pointerId !== depthPointerId) return;
       depthDragging = false;
+      depthArmed = false;
       depthPointerId = null;
       depthGauge.classList.remove("is-dragging");
       try {
-        if (event.pointerId != null) depthGauge.releasePointerCapture(event.pointerId);
+        if (event.pointerId != null) depthHandle.releasePointerCapture(event.pointerId);
       } catch (_) {
         /* already released */
       }
     };
 
-    depthGauge.addEventListener("pointerdown", (event) => {
+    depthHandle.addEventListener("pointerdown", (event) => {
       if (event.button != null && event.button !== 0) return;
+      // Only the marker handle — ignore tower body clicks
+      if (!event.target || !event.target.closest || !event.target.closest("[data-depth-marker]")) {
+        return;
+      }
       event.preventDefault();
       event.stopPropagation();
-      depthDragging = true;
+      depthArmed = true;
+      depthDragging = false;
       depthPointerId = event.pointerId;
-      depthGauge.classList.add("is-dragging");
+      depthStartY = event.clientY;
       try {
-        depthGauge.setPointerCapture(event.pointerId);
+        depthHandle.setPointerCapture(event.pointerId);
       } catch (_) {
         /* ignore */
+      }
+    });
+
+    depthHandle.addEventListener("pointermove", (event) => {
+      if (!depthArmed || event.pointerId !== depthPointerId) return;
+      event.preventDefault();
+      if (!depthDragging) {
+        if (Math.abs(event.clientY - depthStartY) < DEPTH_DRAG_THRESHOLD_PX) return;
+        depthDragging = true;
+        depthGauge.classList.add("is-dragging");
       }
       applyDepthFromPointer(event.clientY);
     });
 
-    depthGauge.addEventListener("pointermove", (event) => {
-      if (!depthDragging || event.pointerId !== depthPointerId) return;
-      event.preventDefault();
-      applyDepthFromPointer(event.clientY);
-    });
-
-    depthGauge.addEventListener("pointerup", endDepthDrag);
-    depthGauge.addEventListener("pointercancel", endDepthDrag);
+    depthHandle.addEventListener("pointerup", endDepthDrag);
+    depthHandle.addEventListener("pointercancel", endDepthDrag);
 
     depthGauge.addEventListener("keydown", (event) => {
       let next = null;
@@ -217,17 +275,6 @@ function boot() {
       water.setDepth(next);
       syncDepthUi();
     });
-
-    depthGauge.addEventListener(
-      "wheel",
-      (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        water.scrollDepth(event.deltaY);
-        syncDepthUi();
-      },
-      { passive: false }
-    );
   }
 
   water.start();
