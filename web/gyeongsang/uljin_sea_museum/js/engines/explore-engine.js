@@ -26,37 +26,37 @@ const TRASH_LABELS = {
 /** Lesson + gripe lines — shown at collected-count milestones (5/13 ±2). */
 const TRASH_COMMENTS = [
   // —— 교훈 ——
-  { tone: "lesson", title: "바다로 가는 길", body: "육지에서 버린 쓰레기의 상당수가 하천을 따라 결국 바다로 흘러듭니다." },
-  { tone: "lesson", title: "플라스틱의 수명", body: "페트병 하나가 자연에서 완전히 분해되려면 수백 년이 걸릴 수 있습니다." },
-  { tone: "lesson", title: "미세플라스틱", body: "큰 플라스틱이 잘게 부서지며 미세플라스틱이 되고, 먹이사슬로 다시 돌아옵니다." },
-  { tone: "lesson", title: "생물에게 위협", body: "비닐·끈·그물에 걸린 바다생물은 헤엄치지 못하고 목숨을 잃기도 합니다." },
-  { tone: "lesson", title: "먹이로 착각", body: "밝은 색 조각이나 비닐을 먹이로 오인해 삼키는 어류·바다새가 많습니다." },
-  { tone: "lesson", title: "한 번 더 생각", body: "일회용품을 줄이는 작은 습관이 해저 쓰레기 더미를 줄이는 출발점입니다." },
-  { tone: "lesson", title: "분리배출의 힘", body: "올바른 분리배출은 재활용률을 높이고, 바다로 새는 폐기물을 막습니다." },
-  { tone: "lesson", title: "동해도 예외 없음", body: "울진 앞바다를 포함한 동해 연안에서도 해저·해안 쓰레기가 꾸준히 발견됩니다." },
-  { tone: "lesson", title: "가라앉는 쓰레기", body: "유리·금속·일부 플라스틱은 가라앉아 해저 생태계를 오래 오염시킵니다." },
+  { tone: "lesson", title: "바다로 가는 길", body: "육지에서 버린 쓰레기의 상당수가 하천을\n따라 결국 바다로 흘러듭니다." },
+  { tone: "lesson", title: "플라스틱의 수명", body: "페트병 하나가 자연에서 완전히 분해되려면\n수백 년이 걸릴 수 있습니다." },
+  { tone: "lesson", title: "미세플라스틱", body: "큰 플라스틱이 잘게 부서지며 미세플라스틱이 되고,\n먹이사슬로 다시 돌아옵니다." },
+  { tone: "lesson", title: "생물에게 위협", body: "비닐·끈·그물에 걸린 바다생물은 헤엄치지 못하고\n목숨을 잃기도 합니다." },
+  { tone: "lesson", title: "먹이로 착각", body: "밝은 색 조각이나 비닐을 먹이로 오인해\n삼키는 어류·바다새가 많습니다." },
+  { tone: "lesson", title: "한 번 더 생각", body: "일회용품을 줄이는 작은 습관이\n해저 쓰레기 더미를 줄이는 출발점입니다." },
+  { tone: "lesson", title: "분리배출의 힘", body: "올바른 분리배출은 재활용률을 높이고,\n바다로 새는 폐기물을 막습니다." },
+  { tone: "lesson", title: "동해도 예외 없음", body: "울진 앞바다를 포함한 동해 연안에서도\n해저·해안 쓰레기가 꾸준히 발견됩니다." },
+  { tone: "lesson", title: "가라앉는 쓰레기", body: "유리·금속·일부 플라스틱은 가라앉아\n해저 생태계를 오래 오염시킵니다." },
   { tone: "lesson", title: "낚시·레저의 책임", body: "낚시줄·추·미끼 포장도 바다 쓰레기의 큰 원인입니다.\n들고 나온 것은 들고 돌아가세요." },
-  { tone: "lesson", title: "유령어업", body: "버려진 그물(유령어구)은 수년 동안 생물을 가두는 ‘유령어업’을 일으킵니다." },
-  { tone: "lesson", title: "해변 정화", body: "해변 청소에 참여하면 바다로 들어가기 전 쓰레기를 막는 데 직접 도움이 됩니다." },
-  { tone: "lesson", title: "소비가 바다를", body: "덜 사고, 오래 쓰고, 고쳐 쓰는 선택이 해양 쓰레기 감축과 이어집니다." },
-  { tone: "lesson", title: "탐사의 기록", body: "해저 로봇이 줍는 장면은 연출이지만, 실제 해저에도 비슷한 쓰레기가 쌓여 있습니다." },
-  { tone: "lesson", title: "다음 세대를 위해", body: "깨끗한 바다는 선물처럼 주어지지 않습니다. 지금 지키는 선택이 남깁니다." },
+  { tone: "lesson", title: "유령어업", body: "버려진 그물(유령어구)은 수년 동안 생물을 가두는\n‘유령어업’을 일으킵니다." },
+  { tone: "lesson", title: "해변 정화", body: "해변 청소에 참여하면 바다로 들어가기 전 쓰레기를\n막는 데 직접 도움이 됩니다." },
+  { tone: "lesson", title: "소비가 바다를", body: "덜 사고, 오래 쓰고, 고쳐 쓰는 선택이\n해양 쓰레기 감축과 이어집니다." },
+  { tone: "lesson", title: "탐사의 기록", body: "해저 로봇이 줍는 장면은 연출이지만,\n실제 해저에도 비슷한 쓰레기가 쌓여 있습니다." },
+  { tone: "lesson", title: "다음 세대를 위해", body: "깨끗한 바다는 선물처럼 주어지지 않습니다.\n지금 지키는 선택이 남깁니다." },
   // —— 불평 ——
-  { tone: "gripe", title: "또야…?", body: "방금 치웠는데 또 떨어지네. 누가 위에서 파티라도 여는 거야?" },
-  { tone: "gripe", title: "일정 초과", body: "탐사 미션보다 쓰레기 수거 미션이 더 바빠. 오늘도 야근각이다." },
-  { tone: "gripe", title: "다리 여섯 개 한숨", body: "육족보행인데도 발이 모자란 기분… 쓰레기가 너무 많아." },
-  { tone: "gripe", title: "신발은 왜 여기?", body: "신발은 발에 신는 거 아니었어? 왜 해저에 한 짝만 떠다니냐." },
-  { tone: "gripe", title: "로봇끼리 동병상련", body: "로봇 장난감이라니… 동료인 줄 알았더니 쓰레기였다. 서운하다." },
-  { tone: "gripe", title: "모자 수거 중", body: "모자까지 가라앉았어. 패션은 육지에서 하자, 제발." },
-  { tone: "gripe", title: "페트병 줄", body: "페트병 줄 서는 중. 번호표 뽑고 치울까 보다." },
-  { tone: "gripe", title: "비닐의 배신", body: "투명해서 안 보이다가 발에 걸려. 비닐아, 네가 제일 미워." },
-  { tone: "gripe", title: "캔 소리", body: "깡통이 해저에서 덜그럭… 음악 아니야. 치워달라는 신호야." },
-  { tone: "gripe", title: "컵 쌓기 대회?", body: "일회용 컵이 이렇게 많으면 해저 카페라도 차리라는 건가." },
-  { tone: "gripe", title: "장난감의 최후", body: "고무오리는 목욕탕이 고향이야. 여기는 열수분출공이라고." },
-  { tone: "gripe", title: "배터리 걱정", body: "쓰레기만 줍다간 배터리보다 인내심이 먼저 닳겠어." },
-  { tone: "gripe", title: "해저 민원", body: "해양생물 민원 폭주 중: ‘우리 집 앞에 또 쓰레기 버렸어요.’" },
-  { tone: "gripe", title: "치워도 치워도", body: "치워도 치워도 끝이 없네. 이건 게임이 아니라 현실 난이도야." },
-  { tone: "gripe", title: "크랩스터의 부탁", body: "나 대신… 아니 나랑 같이, 육지에서부터 좀 줄여줘. 부탁이야." },
+  { tone: "gripe", title: "또야…?", body: "방금 치웠는데 또 떨어지네.\n누가 위에서 파티라도 여는 거야?" },
+  { tone: "gripe", title: "일정 초과", body: "탐사 미션보다 쓰레기 수거 미션이 더 바빠.\n오늘도 야근각이다." },
+  { tone: "gripe", title: "다리 여섯 개 한숨", body: "육족보행인데도 발이 모자란 기분…\n쓰레기가 너무 많아." },
+  { tone: "gripe", title: "신발은 왜 여기?", body: "신발은 발에 신는 거 아니었어?\n왜 해저에 한 짝만 떠다니냐." },
+  { tone: "gripe", title: "로봇끼리 동병상련", body: "로봇 장난감이라니…\n동료인 줄 알았더니 쓰레기였다.\n서운하다." },
+  { tone: "gripe", title: "모자 수거 중", body: "모자까지 가라앉았어.\n패션은 육지에서 하자, 제발." },
+  { tone: "gripe", title: "페트병 줄", body: "페트병 줄 서는 중.\n번호표 뽑고 치울까 보다." },
+  { tone: "gripe", title: "비닐의 배신", body: "투명해서 안 보이다가 발에 걸려.\n비닐아, 네가 제일 미워." },
+  { tone: "gripe", title: "캔 소리", body: "깡통이 해저에서 덜그럭… 음악 아니야.\n치워달라는 신호야." },
+  { tone: "gripe", title: "컵 쌓기 대회?", body: "일회용 컵이 이렇게 많으면\n해저 카페라도 차리라는 건가." },
+  { tone: "gripe", title: "장난감의 최후", body: "고무오리는 목욕탕이 고향이야.\n여기는 열수분출공이라고." },
+  { tone: "gripe", title: "배터리 걱정", body: "쓰레기만 줍다간 배터리보다\n인내심이 먼저 닳겠어." },
+  { tone: "gripe", title: "해저 민원", body: "해양생물 민원 폭주 중:\n‘우리 집 앞에 또 쓰레기 버렸어요.’" },
+  { tone: "gripe", title: "치워도 치워도", body: "치워도 치워도 끝이 없네.\n이건 게임이 아니라 현실 난이도야." },
+  { tone: "gripe", title: "크랩스터의 부탁", body: "나 대신… 아니 나랑 같이,\n육지에서부터 좀 줄여줘. 부탁이야." },
 ];
 
 const FISH_INFO = {
@@ -1344,22 +1344,29 @@ export class ExploreEngine {
 
   /**
    * Shared speech bubble (tail points down toward anchor).
+   * Supports `\n` for multi-line text.
    * @param {number} [lifeNorm] 0..1 visibility (pop/fade); default 1
    */
   _drawSpeechBubble(ctx, x, y, text, lifeNorm = 1) {
     if (!text || lifeNorm <= 0.02) return;
     const s = Math.min(this.w, this.h) * 0.048;
     const fontPx = Math.max(10, Math.round(s * 0.42) - 1);
+    const lines = String(text).split(/\n/);
+    const lineGap = fontPx * 1.25;
     ctx.save();
     ctx.globalAlpha *= clamp(lifeNorm, 0, 1);
     ctx.font = `600 ${fontPx}px "Pretendard", "Apple SD Gothic Neo", sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    const tw = ctx.measureText(text).width;
+    let tw = 0;
+    for (const line of lines) {
+      tw = Math.max(tw, ctx.measureText(line).width);
+    }
     const padX = fontPx * 0.55;
     const padY = fontPx * 0.4;
+    const textH = lineGap * (lines.length - 1) + fontPx;
     const bw = tw + padX * 2;
-    const bh = fontPx + padY * 2;
+    const bh = textH + padY * 2;
     const bx = x;
     const by = y;
     const r = Math.min(bh * 0.45, 10);
@@ -1382,7 +1389,10 @@ export class ExploreEngine {
     ctx.stroke();
 
     ctx.fillStyle = "#1a2228";
-    ctx.fillText(text, bx, by - bh * 0.5);
+    const textTop = by - bh + padY + fontPx * 0.5;
+    for (let i = 0; i < lines.length; i += 1) {
+      ctx.fillText(lines[i], bx, textTop + i * lineGap);
+    }
     ctx.restore();
   }
 

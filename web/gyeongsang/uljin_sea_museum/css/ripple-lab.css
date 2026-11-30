@@ -153,6 +153,7 @@ body {
   font-size: 0.82rem;
   line-height: 1.45;
   color: rgba(232, 247, 248, 0.88);
+  white-space: pre-line;
 }
 
 .lab-hud {
