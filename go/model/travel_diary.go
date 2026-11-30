@@ -16,6 +16,7 @@ type DiaryPhoto struct {
 type TravelDiary struct {
 	ID         int64        `json:"id"`
 	UserID     int64        `json:"user_id"`
+	RegionID   int64        `json:"region_id"`
 	Region     string       `json:"region"`
 	RegionCode string       `json:"region_code"`
 	Seq        int          `json:"seq"`
@@ -29,6 +30,7 @@ type TravelDiary struct {
 
 type TravelDiarySummary struct {
 	ID         int64     `json:"id"`
+	RegionID   int64     `json:"region_id"`
 	Region     string    `json:"region"`
 	RegionCode string    `json:"region_code"`
 	Seq        int       `json:"seq"`
@@ -79,7 +81,8 @@ func ListTravelDiaries(db *sql.DB, userID int64) ([]TravelDiarySummary, error) {
 		return nil, fmt.Errorf("database not initialized")
 	}
 	rows, err := db.Query(`
-		SELECT d.TD_Id, d.TD_Region, d.TD_RegionCode, d.TD_Seq,
+		SELECT d.TD_Id, COALESCE(d.TD_RegionId, 0), COALESCE(m.MR_Name, d.TD_Region),
+		       COALESCE(m.MR_MapCode, d.TD_RegionCode), d.TD_Seq,
 		       DATE_FORMAT(d.TD_TravelDate, '%Y-%m-%d') AS TD_TravelDate,
 		       d.TD_Title, d.TD_UpdatedAt,
 		       (SELECT COUNT(*) FROM TravelDiaryPhoto p WHERE p.TDP_DiaryId = d.TD_Id) AS photo_count,
@@ -88,6 +91,7 @@ func ListTravelDiaries(db *sql.DB, userID int64) ([]TravelDiarySummary, error) {
 		         ORDER BY p.TDP_SortOrder ASC, p.TDP_Id ASC
 		         LIMIT 1) AS cover_path
 		FROM TravelDiary d
+		LEFT JOIN MapRegion m ON m.MR_Id = d.TD_RegionId AND m.MR_IsActive = 1
 		WHERE d.TD_UserId = ?
 		ORDER BY d.TD_TravelDate DESC, d.TD_UpdatedAt DESC, d.TD_Id DESC
 	`, userID)
@@ -103,7 +107,7 @@ func ListTravelDiaries(db *sql.DB, userID int64) ([]TravelDiarySummary, error) {
 			cover      sql.NullString
 			travelDate sql.NullString
 		)
-		if err := rows.Scan(&item.ID, &item.Region, &item.RegionCode, &item.Seq, &travelDate, &item.Title, &item.UpdatedAt, &item.PhotoCount, &cover); err != nil {
+		if err := rows.Scan(&item.ID, &item.RegionID, &item.Region, &item.RegionCode, &item.Seq, &travelDate, &item.Title, &item.UpdatedAt, &item.PhotoCount, &cover); err != nil {
 			return nil, err
 		}
 		item.TravelDate = scanTravelDate(nullString(travelDate))
@@ -127,13 +131,15 @@ func GetTravelDiaryByID(db *sql.DB, userID, diaryID int64) (*TravelDiary, error)
 		travelDate sql.NullString
 	)
 	err := db.QueryRow(`
-		SELECT TD_Id, TD_UserId, TD_Region, TD_RegionCode, TD_Seq,
-		       DATE_FORMAT(TD_TravelDate, '%Y-%m-%d') AS TD_TravelDate,
-		       TD_Title, TD_Body, TD_CreatedAt, TD_UpdatedAt
-		FROM TravelDiary
-		WHERE TD_Id = ? AND TD_UserId = ?
+		SELECT d.TD_Id, d.TD_UserId, COALESCE(d.TD_RegionId, 0),
+		       COALESCE(m.MR_Name, d.TD_Region), COALESCE(m.MR_MapCode, d.TD_RegionCode), d.TD_Seq,
+		       DATE_FORMAT(d.TD_TravelDate, '%Y-%m-%d') AS TD_TravelDate,
+		       d.TD_Title, d.TD_Body, d.TD_CreatedAt, d.TD_UpdatedAt
+		FROM TravelDiary d
+		LEFT JOIN MapRegion m ON m.MR_Id = d.TD_RegionId AND m.MR_IsActive = 1
+		WHERE d.TD_Id = ? AND d.TD_UserId = ?
 	`, diaryID, userID).Scan(
-		&d.ID, &d.UserID, &d.Region, &d.RegionCode, &d.Seq, &travelDate, &d.Title, &body, &d.CreatedAt, &d.UpdatedAt,
+		&d.ID, &d.UserID, &d.RegionID, &d.Region, &d.RegionCode, &d.Seq, &travelDate, &d.Title, &body, &d.CreatedAt, &d.UpdatedAt,
 	)
 	if err == sql.ErrNoRows {
 		return nil, nil
@@ -161,7 +167,8 @@ func ListTravelDiariesByRegion(db *sql.DB, userID int64, regionCode string) ([]T
 	}
 
 	rows, err := db.Query(`
-		SELECT d.TD_Id, d.TD_Region, d.TD_RegionCode, d.TD_Seq,
+		SELECT d.TD_Id, COALESCE(d.TD_RegionId, 0), COALESCE(m.MR_Name, d.TD_Region),
+		       COALESCE(m.MR_MapCode, d.TD_RegionCode), d.TD_Seq,
 		       DATE_FORMAT(d.TD_TravelDate, '%Y-%m-%d') AS TD_TravelDate,
 		       d.TD_Title, d.TD_UpdatedAt,
 		       (SELECT COUNT(*) FROM TravelDiaryPhoto p WHERE p.TDP_DiaryId = d.TD_Id) AS photo_count,
@@ -170,9 +177,11 @@ func ListTravelDiariesByRegion(db *sql.DB, userID int64, regionCode string) ([]T
 		         ORDER BY p.TDP_SortOrder ASC, p.TDP_Id ASC
 		         LIMIT 1) AS cover_path
 		FROM TravelDiary d
-		WHERE d.TD_UserId = ? AND d.TD_RegionCode = ?
+		LEFT JOIN MapRegion m ON m.MR_Id = d.TD_RegionId AND m.MR_IsActive = 1
+		WHERE d.TD_UserId = ?
+		  AND (m.MR_MapCode = ? OR d.TD_RegionCode = ?)
 		ORDER BY d.TD_TravelDate DESC, d.TD_Seq ASC, d.TD_Id ASC
-	`, userID, regionCode)
+	`, userID, regionCode, regionCode)
 	if err != nil {
 		return nil, err
 	}
@@ -185,7 +194,7 @@ func ListTravelDiariesByRegion(db *sql.DB, userID int64, regionCode string) ([]T
 			cover      sql.NullString
 			travelDate sql.NullString
 		)
-		if err := rows.Scan(&item.ID, &item.Region, &item.RegionCode, &item.Seq, &travelDate, &item.Title, &item.UpdatedAt, &item.PhotoCount, &cover); err != nil {
+		if err := rows.Scan(&item.ID, &item.RegionID, &item.Region, &item.RegionCode, &item.Seq, &travelDate, &item.Title, &item.UpdatedAt, &item.PhotoCount, &cover); err != nil {
 			return nil, err
 		}
 		item.TravelDate = scanTravelDate(nullString(travelDate))
@@ -218,36 +227,55 @@ func listDiaryPhotos(db *sql.DB, diaryID int64) ([]DiaryPhoto, error) {
 	return out, rows.Err()
 }
 
+func resolveDiaryRegion(db *sql.DB, region, regionCode string) (regionID int64, name, code string, err error) {
+	region = strings.TrimSpace(region)
+	regionCode = strings.TrimSpace(regionCode)
+	if regionCode == "" {
+		return 0, "", "", fmt.Errorf("invalid diary fields")
+	}
+	mr, err := ResolveMapRegionByCode(db, regionCode)
+	if err != nil {
+		return 0, "", "", err
+	}
+	if mr == nil {
+		return 0, "", "", fmt.Errorf("unknown region code")
+	}
+	name = mr.Name
+	if region != "" {
+		name = region
+	}
+	return mr.ID, name, mr.MapCode, nil
+}
+
 func CreateTravelDiary(db *sql.DB, userID int64, region, regionCode, title, body, travelDateRaw string) (int64, error) {
 	if db == nil {
 		return 0, fmt.Errorf("database not initialized")
 	}
-	region = strings.TrimSpace(region)
-	regionCode = strings.TrimSpace(regionCode)
 	title = strings.TrimSpace(title)
 	travelDate, err := parseTravelDate(travelDateRaw)
 	if err != nil {
 		return 0, err
 	}
-	if userID <= 0 || regionCode == "" || title == "" {
+	if userID <= 0 || title == "" {
 		return 0, fmt.Errorf("invalid diary fields")
 	}
-	if region == "" {
-		region = regionCode
+	regionID, regionName, mapCode, err := resolveDiaryRegion(db, region, regionCode)
+	if err != nil {
+		return 0, err
 	}
 	var nextSeq int
 	if err := db.QueryRow(`
 		SELECT COALESCE(MAX(TD_Seq), 0) + 1
 		FROM TravelDiary
-		WHERE TD_UserId = ? AND TD_RegionCode = ?
-	`, userID, regionCode).Scan(&nextSeq); err != nil {
+		WHERE TD_UserId = ? AND (TD_RegionId = ? OR TD_RegionCode = ?)
+	`, userID, regionID, mapCode).Scan(&nextSeq); err != nil {
 		return 0, err
 	}
 	now := time.Now()
 	res, err := db.Exec(`
-		INSERT INTO TravelDiary (TD_UserId, TD_Region, TD_RegionCode, TD_Seq, TD_TravelDate, TD_Title, TD_Body, TD_CreatedAt, TD_UpdatedAt)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-	`, userID, region, regionCode, nextSeq, travelDate, title, nullable(body), now, now)
+		INSERT INTO TravelDiary (TD_UserId, TD_Region, TD_RegionCode, TD_RegionId, TD_Seq, TD_TravelDate, TD_Title, TD_Body, TD_CreatedAt, TD_UpdatedAt)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	`, userID, regionName, mapCode, regionID, nextSeq, travelDate, title, nullable(body), now, now)
 	if err != nil {
 		return 0, err
 	}
@@ -258,24 +286,23 @@ func UpdateTravelDiary(db *sql.DB, userID, diaryID int64, region, regionCode, ti
 	if db == nil {
 		return fmt.Errorf("database not initialized")
 	}
-	region = strings.TrimSpace(region)
-	regionCode = strings.TrimSpace(regionCode)
 	title = strings.TrimSpace(title)
 	travelDate, err := parseTravelDate(travelDateRaw)
 	if err != nil {
 		return err
 	}
-	if userID <= 0 || diaryID <= 0 || regionCode == "" || title == "" {
+	if userID <= 0 || diaryID <= 0 || title == "" {
 		return fmt.Errorf("invalid diary fields")
 	}
-	if region == "" {
-		region = regionCode
+	regionID, regionName, mapCode, err := resolveDiaryRegion(db, region, regionCode)
+	if err != nil {
+		return err
 	}
 	res, err := db.Exec(`
 		UPDATE TravelDiary
-		SET TD_Region = ?, TD_RegionCode = ?, TD_TravelDate = ?, TD_Title = ?, TD_Body = ?, TD_UpdatedAt = ?
+		SET TD_Region = ?, TD_RegionCode = ?, TD_RegionId = ?, TD_TravelDate = ?, TD_Title = ?, TD_Body = ?, TD_UpdatedAt = ?
 		WHERE TD_Id = ? AND TD_UserId = ?
-	`, region, regionCode, travelDate, title, nullable(body), time.Now(), diaryID, userID)
+	`, regionName, mapCode, regionID, travelDate, title, nullable(body), time.Now(), diaryID, userID)
 	if err != nil {
 		return err
 	}

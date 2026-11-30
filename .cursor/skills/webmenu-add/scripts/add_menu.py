@@ -172,10 +172,10 @@ ORDER BY WM_SortOrder, WM_Id;
     return rows
 
 
-def resolve_region_name(region: str | None, folder: str | None) -> str | None:
-    """Normalize region via resolve_region.py. Raises ValueError when user must choose."""
+def resolve_region_name(region: str | None, folder: str | None) -> tuple[str | None, str | None]:
+    """Normalize region via resolve_region.py. Returns (canonical_name, map_code)."""
     if region is None or str(region).strip() == "":
-        return None
+        return None, None
 
     script = Path(__file__).resolve().parent / "resolve_region.py"
     cmd = [sys.executable, str(script), "--query", str(region).strip()]
@@ -194,31 +194,69 @@ def resolve_region_name(region: str | None, folder: str | None) -> str | None:
 
     status = payload.get("status")
     if status == "matched" and payload.get("region"):
-        return str(payload["region"])
+        name = str(payload["region"])
+        candidates = payload.get("candidates") or []
+        map_code = None
+        if candidates and candidates[0].get("code"):
+            map_code = str(candidates[0]["code"])
+        return name, map_code
     if status == "empty":
-        return None
+        return None, None
 
     lines = [
-        f"지역명 {region!r} 을(를) 지도 시·군·구로 확정하지 못했습니다.",
+        f"지도 매칭 지역명 {region!r} 을(를) 지도 시·군·구로 확정하지 못했습니다.",
         payload.get("reason") or "",
-        "후보 목록:",
+        "비슷한 지도상 지역명:",
     ]
-    for item in payload.get("candidates") or []:
+    candidates = payload.get("candidates") or []
+    if not candidates:
+        lines.append("  (없음)")
+    for item in candidates:
         lines.append(
             f"  {item.get('index')}. {item.get('label')} ({item.get('name')}, code={item.get('code')})"
         )
     lines.append(
-        "스킬 절차: resolve_region.py로 후보를 보여 준 뒤 사용자 선택 번호의 name을 --region 으로 넣으세요."
+        "스킬 절차: 위 목록을 보여 준 뒤 번호 선택 또는 올바른 시·군·구명을 다시 입력받아 "
+        "resolve_region.py로 재검증한 다음, 확정된 name만 --region 으로 넣으세요."
     )
     raise ValueError("\n".join(line for line in lines if line is not None))
+
+
+def lookup_region_id(db: dict, map_code: str | None, region_name: str | None) -> int | None:
+    """Resolve MapRegion.MR_Id by map code (preferred) or name."""
+    if map_code:
+        sql = f"SELECT MR_Id FROM MapRegion WHERE MR_MapCode = '{mysql_escape(map_code)}' AND MR_IsActive = 1 LIMIT 1;"
+        result = run_mysql(db, sql)
+        if result.returncode == 0:
+            line = (result.stdout or "").strip().splitlines()
+            if line and line[0].strip().isdigit():
+                return int(line[0].strip())
+    if region_name:
+        sql = f"SELECT MR_Id FROM MapRegion WHERE MR_Name = '{mysql_escape(region_name)}' AND MR_IsActive = 1 LIMIT 1;"
+        result = run_mysql(db, sql)
+        if result.returncode == 0:
+            line = (result.stdout or "").strip().splitlines()
+            if line and line[0].strip().isdigit():
+                return int(line[0].strip())
+    return None
+
+
+def compose_title(place: str, subtitle: str | None) -> str:
+    place = (place or "").strip()
+    subtitle = (subtitle or "").strip()
+    if subtitle:
+        return f"{place}: {subtitle}"
+    return place
 
 
 def build_insert_sql(
     *,
     parent_id: int | None,
-    title: str,
+    place: str,
+    subtitle: str | None,
     folder: str | None,
     region: str | None,
+    region_id: int | None,
     new_sort: int,
     active: int,
     wm_id: int | None,
@@ -232,23 +270,29 @@ def build_insert_sql(
         region_sql = "NULL"
     else:
         region_sql = f"'{mysql_escape(region)}'"
-    title_sql = f"'{mysql_escape(title)}'"
+    region_id_sql = "NULL" if region_id is None else str(int(region_id))
+    if subtitle is None or subtitle == "":
+        subtitle_sql = "NULL"
+    else:
+        subtitle_sql = f"'{mysql_escape(subtitle)}'"
+    place_sql = f"'{mysql_escape(place)}'"
+    title_sql = f"'{mysql_escape(compose_title(place, subtitle))}'"
 
     if wm_id is None:
         insert = f"""
 INSERT INTO WebMenu (
-  WM_ParentId, WM_Title, WM_Folder, WM_Region, WM_SortOrder, WM_IsActive, WM_CreatedAt, WM_UpdatedAt
+  WM_ParentId, WM_Title, WM_Place, WM_Subtitle, WM_Folder, WM_Region, WM_RegionId, WM_SortOrder, WM_IsActive, WM_CreatedAt, WM_UpdatedAt
 ) VALUES (
-  {parent_sql}, {title_sql}, {folder_sql}, {region_sql}, {new_sort}, {int(active)}, NOW(), NOW()
+  {parent_sql}, {title_sql}, {place_sql}, {subtitle_sql}, {folder_sql}, {region_sql}, {region_id_sql}, {new_sort}, {int(active)}, NOW(), NOW()
 );
 SELECT LAST_INSERT_ID() AS WM_Id, {new_sort} AS WM_SortOrder;
 """
     else:
         insert = f"""
 INSERT INTO WebMenu (
-  WM_Id, WM_ParentId, WM_Title, WM_Folder, WM_Region, WM_SortOrder, WM_IsActive, WM_CreatedAt, WM_UpdatedAt
+  WM_Id, WM_ParentId, WM_Title, WM_Place, WM_Subtitle, WM_Folder, WM_Region, WM_RegionId, WM_SortOrder, WM_IsActive, WM_CreatedAt, WM_UpdatedAt
 ) VALUES (
-  {int(wm_id)}, {parent_sql}, {title_sql}, {folder_sql}, {region_sql}, {new_sort}, {int(active)}, NOW(), NOW()
+  {int(wm_id)}, {parent_sql}, {title_sql}, {place_sql}, {subtitle_sql}, {folder_sql}, {region_sql}, {region_id_sql}, {new_sort}, {int(active)}, NOW(), NOW()
 );
 SELECT {int(wm_id)} AS WM_Id, {new_sort} AS WM_SortOrder;
 """
@@ -289,9 +333,15 @@ def main() -> int:
     parser.add_argument(
         "--region",
         default=None,
-        help="WM_Region 시·군·구 지역명 (예: 영월군). omit for NULL",
+        help="WM_Region 지도 매칭 시·군·구명 (예: 영월군). omit for NULL",
     )
-    parser.add_argument("--title", required=True, help="WM_Title")
+    parser.add_argument("--place", default=None, help="WM_Place (지역명, 표시용 1행)")
+    parser.add_argument("--subtitle", default=None, help="WM_Subtitle (부제, 2행)")
+    parser.add_argument(
+        "--title",
+        default=None,
+        help="호환용. --place 없을 때 사용. '지역명: 부제'면 자동 분리",
+    )
     parser.add_argument(
         "--after",
         type=int,
@@ -300,6 +350,20 @@ def main() -> int:
     )
     parser.add_argument("--active", type=int, required=True, choices=(0, 1), help="WM_IsActive")
     args = parser.parse_args()
+
+    place = (args.place or "").strip()
+    subtitle = (args.subtitle or "").strip() or None
+    if not place and args.title:
+        raw_title = args.title.strip()
+        if ":" in raw_title:
+            left, right = raw_title.split(":", 1)
+            place = left.strip()
+            subtitle = subtitle or (right.strip() or None)
+        else:
+            place = raw_title
+    if not place:
+        print("--place 또는 --title 이 필요합니다.", file=sys.stderr)
+        return 2
 
     if args.after < 0:
         print("--after 는 0 이상이어야 합니다.", file=sys.stderr)
@@ -327,12 +391,23 @@ def main() -> int:
         new_sort = args.after + 1
 
     try:
-        resolved_region = resolve_region_name(args.region, args.folder)
+        resolved_region, resolved_map_code = resolve_region_name(args.region, args.folder)
     except ValueError as exc:
         print(str(exc), file=sys.stderr)
         return 2
     if args.region and resolved_region and args.region.strip() != resolved_region:
-        print(f"INFO region normalized: {args.region!r} -> {resolved_region!r}")
+        print(f"INFO region normalized: {args.region!r} -> {resolved_region!r} (code={resolved_map_code!r})")
+
+    region_id = lookup_region_id(primary, resolved_map_code, resolved_region)
+    if resolved_region and region_id is None:
+        print(
+            f"MapRegion에 지역이 없습니다: name={resolved_region!r} code={resolved_map_code!r}. "
+            "먼저 seed_map_region.py 를 실행하세요.",
+            file=sys.stderr,
+        )
+        return 2
+    if region_id is not None:
+        print(f"INFO WM_RegionId={region_id} map_code={resolved_map_code!r}")
 
     # Primary first (auto WM_Id), then others with the same WM_Id for consistency.
     ordered = [primary] + [db for db in dbs if db is not primary]
@@ -342,9 +417,11 @@ def main() -> int:
     for index, db in enumerate(ordered):
         sql = build_insert_sql(
             parent_id=args.parent_id,
-            title=args.title,
+            place=place,
+            subtitle=subtitle,
             folder=args.folder,
             region=resolved_region,
+            region_id=region_id,
             new_sort=new_sort,
             active=args.active,
             wm_id=None if index == 0 else shared_id,
@@ -369,8 +446,8 @@ def main() -> int:
         print(
             f"OK [{db_label(db)}] WM_Id={wm_id} WM_SortOrder={sort_order} "
             f"WM_ParentId={args.parent_id if args.parent_id is not None else 'NULL'} "
-            f"WM_Title={args.title!r} WM_Folder={args.folder!r} "
-            f"WM_Region={resolved_region!r} WM_IsActive={args.active}"
+            f"WM_Place={place!r} WM_Subtitle={subtitle!r} WM_Folder={args.folder!r} "
+            f"WM_Region={resolved_region!r} WM_RegionId={region_id!r} WM_IsActive={args.active}"
         )
 
     if failures:
@@ -380,7 +457,7 @@ def main() -> int:
     # 하위메뉴 + WM_Folder 있을 때 web/<folder>/index.html 생성 (1회)
     if args.parent_id is not None and args.folder:
         try:
-            page = scaffold_child_page(args.folder, args.title)
+            page = scaffold_child_page(args.folder, compose_title(place, subtitle))
         except ValueError as exc:
             print(f"WARN web scaffold skipped: {exc}", file=sys.stderr)
             return 0

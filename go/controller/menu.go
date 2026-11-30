@@ -26,10 +26,14 @@ func GetMenu(c *gin.Context) {
 	}
 
 	rows, err := db.Query(`
-		SELECT WM_Id, WM_ParentId, WM_Title, WM_Folder, WM_Region, WM_SortOrder
-		FROM WebMenu
-		WHERE WM_IsActive = 1
-		ORDER BY WM_SortOrder ASC, WM_Id ASC
+		SELECT
+			w.WM_Id, w.WM_ParentId, w.WM_Title, w.WM_Place, w.WM_Subtitle, w.WM_Folder,
+			w.WM_RegionId, m.MR_MapCode, COALESCE(m.MR_Name, w.WM_Region) AS RegionName,
+			w.WM_SortOrder
+		FROM WebMenu w
+		LEFT JOIN MapRegion m ON m.MR_Id = w.WM_RegionId AND m.MR_IsActive = 1
+		WHERE w.WM_IsActive = 1
+		ORDER BY w.WM_SortOrder ASC, w.WM_Id ASC
 	`)
 	if err != nil {
 		log.Printf("GetMenu query failed: %v", err)
@@ -42,9 +46,23 @@ func GetMenu(c *gin.Context) {
 	for rows.Next() {
 		var item model.WebMenuItem
 		var parentID sql.NullInt64
+		var subtitle sql.NullString
 		var folder sql.NullString
+		var regionID sql.NullInt64
+		var regionCode sql.NullString
 		var region sql.NullString
-		if err := rows.Scan(&item.ID, &parentID, &item.Title, &folder, &region, &item.SortOrder); err != nil {
+		if err := rows.Scan(
+			&item.ID,
+			&parentID,
+			&item.Title,
+			&item.Place,
+			&subtitle,
+			&folder,
+			&regionID,
+			&regionCode,
+			&region,
+			&item.SortOrder,
+		); err != nil {
 			log.Printf("GetMenu scan failed: %v", err)
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to read menus"})
 			return
@@ -53,13 +71,28 @@ func GetMenu(c *gin.Context) {
 			v := parentID.Int64
 			item.ParentID = &v
 		}
+		if subtitle.Valid {
+			v := subtitle.String
+			item.Subtitle = &v
+		}
 		if folder.Valid {
 			v := folder.String
 			item.Folder = &v
 		}
-		if region.Valid {
+		if regionID.Valid {
+			v := regionID.Int64
+			item.RegionID = &v
+		}
+		if regionCode.Valid && regionCode.String != "" {
+			v := regionCode.String
+			item.RegionCode = &v
+		}
+		if region.Valid && region.String != "" {
 			v := region.String
 			item.Region = &v
+		}
+		if item.Place == "" {
+			item.Place = item.Title
 		}
 		item.Children = []model.WebMenuItem{}
 		flat = append(flat, item)

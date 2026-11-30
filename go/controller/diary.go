@@ -156,6 +156,10 @@ func SaveDiary(c *gin.Context) {
 				c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_travel_date", "message": "여행일 형식이 올바르지 않습니다."})
 				return
 			}
+			if strings.Contains(err.Error(), "unknown region") {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "unknown_region", "message": "지도에 등록되지 않은 지역코드입니다."})
+				return
+			}
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "save_failed"})
 			return
 		}
@@ -165,6 +169,10 @@ func SaveDiary(c *gin.Context) {
 			log.Printf("CreateTravelDiary: %v", err)
 			if strings.Contains(err.Error(), "travel date") {
 				c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_travel_date", "message": "여행일 형식이 올바르지 않습니다."})
+				return
+			}
+			if strings.Contains(err.Error(), "unknown region") {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "unknown_region", "message": "지도에 등록되지 않은 지역코드입니다."})
 				return
 			}
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "save_failed"})

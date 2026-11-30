@@ -207,6 +207,9 @@ body {
 }
 
 .nav-panel a {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
   color: rgba(26, 43, 51, 0.88);
   text-decoration: none;
   font-size: 0.95rem;
@@ -216,13 +219,21 @@ body {
   color: var(--pine);
 }
 
-.nav-panel .panel-label {
+.nav-panel .panel-place {
   display: block;
-  margin-bottom: 0.35rem;
+  letter-spacing: -0.02em;
+}
+
+.nav-panel .panel-subtitle {
+  display: block;
   color: rgba(26, 43, 51, 0.4);
   font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+}
+
+.nav-panel a:hover .panel-subtitle {
+  color: rgba(47, 111, 94, 0.72);
 }
 
 .nav-panel-inner.is-empty {
@@ -753,7 +764,9 @@ button.nav-drawer-parent:hover {
 }
 
 .nav-drawer-link {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
   padding: 0.65rem 0;
   color: rgba(26, 43, 51, 0.78);
   text-decoration: none;
@@ -761,8 +774,24 @@ button.nav-drawer-parent:hover {
   letter-spacing: -0.01em;
 }
 
+.nav-drawer-place {
+  display: block;
+}
+
+.nav-drawer-subtitle {
+  display: block;
+  color: rgba(26, 43, 51, 0.4);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+}
+
 .nav-drawer-link:hover {
   color: var(--pine);
+}
+
+.nav-drawer-link:hover .nav-drawer-subtitle {
+  color: rgba(47, 111, 94, 0.72);
 }
 
 .nav-drawer-empty {

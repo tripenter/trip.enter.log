@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>BELOW — Water Ripple Engine Lab</title>
+    <meta name="description" content="Phase 1: Canvas 2D Water Ripple Engine 독립 테스트" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css"
+    />
+    <link rel="stylesheet" href="../../css/intro.css" />
+    <link rel="stylesheet" href="./css/ripple-lab.css" />
+  </head>
+  <body>
+    <header class="site-nav" role="banner">
+      <nav class="nav-inner" aria-label="주메뉴">
+        <a class="nav-brand font-display" href="../../index.html">트립엔터</a>
+        <div class="nav-dynamic" data-dynamic-menu aria-live="polite"></div>
+      </nav>
+    </header>
+
+    <div class="lab">
+      <canvas id="water-canvas" aria-label="인터랙티브 수면. 마우스를 움직이거나 클릭하세요."></canvas>
+      <canvas id="fish-canvas" aria-hidden="true"></canvas>
+      <aside class="lab-hud">
+        <p class="lab-hud__title">BELOW · PHASE 1</p>
+        <p class="lab-hud__hint">
+          Water Ripple Engine + Fish<br />
+          마우스 이동 → 잔물결 · 물고기 회피<br />
+          클릭 → 큰 파문 · 물고기 집합 후 1~3초 뒤 흩어짐<br />
+          스크롤 → 수면(밝음)에서 심해(진한 색)로<br />
+          5%마다 물고기 7~12마리 등장<br />
+          <span data-fish-label>물고기 0마리</span>
+        </p>
+      </aside>
+
+      <div class="depth-gauge" data-depth-gauge aria-label="수심감">
+        <div class="depth-gauge__rail">
+          <div class="depth-marker" data-depth-marker>
+            <span data-depth-pct>0%</span><span class="depth-marker__arrow" aria-hidden="true">►</span>
+          </div>
+          <div class="depth-tower" aria-hidden="true">
+            <div class="depth-tower__funnel">
+              <span class="depth-tower__rim"></span>
+              <span class="depth-tower__glass"></span>
+              <span class="depth-tower__mural"></span>
+            </div>
+            <div class="depth-tower__deck">
+              <span class="depth-tower__rail"></span>
+              <span class="depth-tower__door"></span>
+            </div>
+            <div class="depth-tower__shaft">
+              <span class="depth-tower__seam"></span>
+              <span class="depth-tower__waterline"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="../../js/menu.js" defer></script>
+    <script type="module" src="./js/ripple-lab.js"></script>
+  </body>
+</html>

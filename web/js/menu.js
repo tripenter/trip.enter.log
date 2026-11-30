@@ -19,13 +19,22 @@
     return `/${cleaned}/`;
   }
 
+  function childPlace(child) {
+    return String(child.place || child.title || "").trim();
+  }
+
+  function childSubtitle(child) {
+    return String(child.subtitle || "").trim();
+  }
+
   function renderChild(child) {
     const href = menuHref(child.folder);
-    const title = escapeHtml(child.title || "");
-    const label = child.folder
-      ? `<span class="panel-label">${escapeHtml(String(child.folder).split("/").pop())}</span>`
+    const place = escapeHtml(childPlace(child));
+    const subtitle = childSubtitle(child);
+    const subtitleHtml = subtitle
+      ? `<span class="panel-subtitle font-mono">${escapeHtml(subtitle)}</span>`
       : "";
-    return `<div>${label}<a href="${href}">${title}</a></div>`;
+    return `<div><a href="${href}"><span class="panel-place">${place}</span>${subtitleHtml}</a></div>`;
   }
 
   function childCountBadge(count) {
@@ -60,8 +69,12 @@
 
   function renderMobileChild(child) {
     const href = menuHref(child.folder);
-    const title = escapeHtml(child.title || "");
-    return `<a class="nav-drawer-link" href="${href}">${title}</a>`;
+    const place = escapeHtml(childPlace(child));
+    const subtitle = childSubtitle(child);
+    const subtitleHtml = subtitle
+      ? `<span class="nav-drawer-subtitle font-mono">${escapeHtml(subtitle)}</span>`
+      : "";
+    return `<a class="nav-drawer-link" href="${href}"><span class="nav-drawer-place">${place}</span>${subtitleHtml}</a>`;
   }
 
   function renderMobileParent(menu, index) {

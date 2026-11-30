@@ -48,26 +48,28 @@
   }
 
   function menusToMapItems(menus, districts) {
-    const { matchDistrictByRegion, prefixesFromContext } = window.TripEnterSigMap;
+    const { matchDistrictByRegion, matchDistrictByCode, prefixesFromContext } = window.TripEnterSigMap;
     const items = [];
 
     const walk = (nodes, ancestors) => {
       (nodes || []).forEach((node) => {
         const folder = cleanFolder(node.folder);
         const children = Array.isArray(node.children) ? node.children : [];
-        // 지도 표시는 WM_Region(시·군·구명)과 GeoJSON name이 같을 때만 한다.
+        // 지도 매칭은 MapRegion 순번 → MR_MapCode(regionCode) 우선. 구 텍스트는 호환용.
+        const regionCode = String(node.regionCode || node.region_code || "").trim();
         const region = String(node.region || "").trim();
-        if (folder && region && !isRegionLanding(folder)) {
-          const hit = matchDistrictByRegion(
-            region,
-            districts,
-            prefixesFromContext(ancestors.concat(node))
-          );
+        if (folder && !isRegionLanding(folder) && (regionCode || region)) {
+          const scope = prefixesFromContext(ancestors.concat(node));
+          const hit = regionCode
+            ? matchDistrictByCode(regionCode, districts, scope)
+            : matchDistrictByRegion(region, districts, scope);
           if (hit) {
             items.push({
               id: node.id,
               title: node.title || hit.label,
-              region,
+              regionId: node.regionId || node.region_id || null,
+              regionCode: regionCode || (hit.codes && hit.codes[0]) || "",
+              region: region || hit.label,
               folder,
               href: menuHref(folder),
               covers: coverCandidates(folder),

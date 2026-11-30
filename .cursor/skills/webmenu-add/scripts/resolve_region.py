@@ -231,7 +231,7 @@ def resolve(query: str, districts: list[dict], *, limit: int = 12) -> dict:
             "status": "choose",
             "input": raw,
             "region": None,
-            "reason": "동명 시·군·구가 여러 개입니다. 번호를 선택하세요.",
+            "reason": "동명 시·군·구가 여러 개입니다. 아래 지도상 지역명 중 번호를 고르거나, 정확한 시·군·구명을 다시 입력하세요.",
             "candidates": candidates,
         }
 
@@ -282,7 +282,7 @@ def resolve(query: str, districts: list[dict], *, limit: int = 12) -> dict:
             "status": "choose",
             "input": raw,
             "region": None,
-            "reason": "시·군·구 접미어를 붙이면 후보가 여러 개입니다. 번호를 선택하세요.",
+            "reason": "시·군·구 접미어를 붙이면 후보가 여러 개입니다. 아래 지도상 지역명 중 번호를 고르거나 다시 입력하세요.",
             "candidates": candidates,
         }
 
@@ -292,7 +292,7 @@ def resolve(query: str, districts: list[dict], *, limit: int = 12) -> dict:
             "status": "choose",
             "input": raw,
             "region": None,
-            "reason": "지도에 등록 가능한 유사 시·군·구를 찾지 못했습니다. 다시 입력하거나 지역을 비우세요.",
+            "reason": "지도에 없는 지역명입니다. 유사 후보도 없습니다. 지도상 시·군·구명을 다시 입력하거나 매칭을 생략하세요.",
             "candidates": [],
         }
 
@@ -331,7 +331,7 @@ def resolve(query: str, districts: list[dict], *, limit: int = 12) -> dict:
         "status": "choose",
         "input": raw,
         "region": None,
-        "reason": "정확한 시·군·구명이 아닙니다. 아래 유사 목록에서 번호를 선택하세요.",
+        "reason": "지도에 없는 지역명입니다. 아래 비슷한 지도상 지역명을 참고해 번호를 고르거나 다시 입력하세요.",
         "candidates": candidates,
     }
 

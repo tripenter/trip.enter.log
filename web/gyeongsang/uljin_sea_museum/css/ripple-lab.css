@@ -1,0 +1,381 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  /* matches JS visualDepth at UI 0% (= old 40% tone) */
+  --water-depth: 0.4;
+  /* base tones + ~20% #24e4da tint (same as water-ripple.js) */
+  --water-surface: color-mix(in srgb, #24e4da 20%, #4f6f7d);
+  --water-deep: color-mix(in srgb, #24e4da 20%, #041018);
+  /* UI depth 0..1 for marker on tower */
+  --depth-ui: 0;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--water-deep) calc(var(--water-depth) * 100%), var(--water-surface));
+  color: #c4f3f2;
+  font-family: "Pretendard", "Noto Sans KR", system-ui, sans-serif;
+}
+
+.lab {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+#water-canvas,
+#fish-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#water-canvas {
+  touch-action: none;
+  cursor: crosshair;
+}
+
+#fish-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.lab-hud {
+  position: fixed;
+  left: 1rem;
+  top: 4.5rem;
+  z-index: 2;
+  max-width: min(22rem, calc(100vw - 2rem));
+  padding: 0.85rem 1rem;
+  border-radius: 0.85rem;
+  background: rgba(4, 16, 24, 0.55);
+  border: 1px solid rgba(88, 196, 211, 0.28);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+  user-select: none;
+}
+
+.lab-hud__title {
+  margin: 0 0 0.35rem;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  font-size: 0.95rem;
+}
+
+.lab-hud__hint {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: rgba(196, 243, 242, 0.78);
+}
+
+/* Keep site-nav above the full-bleed canvas */
+.site-nav {
+  z-index: 30;
+}
+
+/* Right-side depth tower + marker (screen top 10% → bottom 100%) */
+.depth-gauge {
+  position: fixed;
+  top: 10%;
+  right: 0.45rem;
+  bottom: 0;
+  z-index: 6;
+  width: 7.6rem;
+  overflow: visible;
+  pointer-events: none;
+  user-select: none;
+}
+
+.depth-gauge__rail {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.depth-marker {
+  position: absolute;
+  right: 3.7rem;
+  /* JS sets top: 30% + depth*60% → max 90% (tower-local) */
+  top: 30%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.2rem 0.35rem 0.2rem 0.45rem;
+  border-radius: 0.35rem;
+  background: rgba(4, 16, 24, 0.72);
+  border: 1px solid rgba(196, 243, 242, 0.35);
+  color: #e8f7f8;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transition: top 0.12s ease-out;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.depth-marker__arrow {
+  color: #58c4d3;
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+/* CSS-drawn Uljin observatory (inverted cone → deck → shaft) */
+.depth-tower {
+  --concrete: #c8ccd0;
+  --concrete-dark: #8a9299;
+  --concrete-mid: #b0b6bc;
+  --glass: #a8d0e6;
+  --mural: #2f6fa8;
+  position: absolute;
+  top: 0;
+  right: 0.1rem;
+  bottom: 0;
+  width: 3.55rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  filter: drop-shadow(-3px 2px 8px rgba(0, 0, 0, 0.42));
+  overflow: visible;
+}
+
+.depth-tower__funnel {
+  position: relative;
+  flex: 0 0 18%;
+  width: 100%;
+  min-height: 3.6rem;
+  z-index: 2;
+  overflow: visible;
+}
+
+/* Wide rim of inverted cone — matches glass width (300%) */
+.depth-tower__rim {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 300%;
+  height: 9%;
+  z-index: 2;
+  transform: translateX(-50%);
+  clip-path: polygon(0 40%, 100% 40%, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, #e2e6ea, var(--concrete));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.depth-tower__rim::before {
+  content: "";
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: -55%;
+  height: 70%;
+  border-radius: 0.15rem;
+  background: linear-gradient(180deg, #eceff2, #c2c7cc);
+}
+
+/* Glass head: 200% wider (= 300% of shaft-aligned width), may leave viewport */
+.depth-tower__glass {
+  position: absolute;
+  left: 50%;
+  top: 7%;
+  width: 300%;
+  height: 52%; /* was 40%, +30% */
+  z-index: 2;
+  transform: translateX(-50%);
+  clip-path: polygon(1% 0, 99% 0, 82% 100%, 18% 100%);
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.08) 0 12%,
+      rgba(255, 255, 255, 0.55) 12% 13.2%,
+      rgba(255, 255, 255, 0.08) 13.2% 24%
+    ),
+    linear-gradient(
+      180deg,
+      #d7ebf5 0%,
+      var(--glass) 40%,
+      #5f97b4 100%
+    );
+  border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.depth-tower__glass::before {
+  content: "";
+  position: absolute;
+  inset: 14% 20% 20%;
+  clip-path: polygon(0 0, 100% 0, 92% 100%, 8% 100%);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.55),
+    transparent 48%,
+    rgba(20, 55, 80, 0.18)
+  );
+}
+
+/* Blue mural band under glass — behind glass (1단) and deck (3단) */
+.depth-tower__mural {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  bottom: 0;
+  width: 120%;
+  z-index: 0;
+  transform: translateX(-50%);
+  clip-path: none;
+  border-radius: 0.08rem;
+  background:
+    radial-gradient(ellipse 60% 38% at 50% 40%, #163d66 0 38%, transparent 40%),
+    radial-gradient(ellipse 30% 16% at 64% 58%, #8ad0f0 0 48%, transparent 50%),
+    radial-gradient(ellipse 16% 10% at 34% 64%, #6bb8e0 0 48%, transparent 50%),
+    linear-gradient(180deg, var(--mural) 0%, #2a628f 55%, var(--concrete-mid) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+/* Sea-level walkway: wider than blue mural; posts use fixed pitch */
+.depth-tower__deck {
+  position: relative;
+  flex: 0 0 5%;
+  width: 172.8%;
+  min-height: 1.05rem;
+  z-index: 4;
+  margin-top: -2px;
+}
+
+.depth-tower__rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 48%;
+  border-radius: 0.06rem;
+  /* Fixed post width so a wider rail fits more posts, not thicker ones */
+  background:
+    repeating-linear-gradient(
+      90deg,
+      var(--concrete-dark) 0 0.11rem,
+      transparent 0.11rem 0.34rem
+    ),
+    linear-gradient(180deg, #b8bec4, var(--concrete-dark));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.depth-tower__rail::after {
+  content: "";
+  position: absolute;
+  left: 2%;
+  right: 2%;
+  top: 0;
+  height: 28%;
+  background: #d8dde2;
+  border-radius: 0.04rem;
+}
+
+.depth-tower__door {
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  top: 40%;
+  bottom: 0;
+  border-radius: 0.06rem 0.06rem 0 0;
+  background:
+    linear-gradient(90deg, transparent 40%, rgba(30, 40, 50, 0.4) 46% 54%, transparent 60%),
+    linear-gradient(180deg, #9aa2a9, #667078);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+
+/* Long underwater cylinder */
+.depth-tower__shaft {
+  position: relative;
+  flex: 1 1 auto;
+  width: 52%;
+  margin-top: -1px;
+  border-radius: 0 0 0.4rem 0.4rem;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.28) 0%,
+      transparent 16%,
+      rgba(255, 255, 255, 0.32) 44%,
+      transparent 64%,
+      rgba(0, 0, 0, 0.2) 100%
+    ),
+    linear-gradient(
+      180deg,
+      var(--concrete) 0%,
+      var(--concrete-mid) 10%,
+      #97a0a8 40%,
+      #6e7882 100%
+    );
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.2),
+    inset 0 10px 12px rgba(0, 0, 0, 0.14);
+  overflow: hidden;
+}
+
+.depth-tower__seam {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    180deg,
+    transparent 0 10.5%,
+    rgba(70, 80, 90, 0.32) 10.5% 11.1%,
+    transparent 11.1% 21%
+  );
+  pointer-events: none;
+}
+
+.depth-tower__waterline {
+  position: absolute;
+  left: -42%;
+  right: -42%;
+  top: 0.8%;
+  height: 2.8%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(235, 248, 255, 0.9) 0 32%,
+    rgba(150, 205, 230, 0.4) 52%,
+    transparent 70%
+  );
+  pointer-events: none;
+}
+
+@media (max-width: 720px) {
+  .depth-gauge {
+    width: 6.2rem;
+    right: 0.25rem;
+  }
+
+  .depth-marker {
+    right: 3rem;
+    font-size: 0.7rem;
+    padding: 0.15rem 0.28rem 0.15rem 0.35rem;
+  }
+
+  .depth-tower {
+    width: 2.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #water-canvas {
+    cursor: default;
+  }
+
+  .depth-marker {
+    transition: none;
+  }
+}

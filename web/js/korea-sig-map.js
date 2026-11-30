@@ -112,6 +112,16 @@
       ],
     },
     {
+      mergedCode: "23000",
+      name: "인천",
+      prefix: "23",
+      kind: "incheon-metro",
+      memberCodes: [
+        "23010", "23020", "23030", "23040", "23050", "23060", "23070", "23080",
+        "23310", "23320",
+      ],
+    },
+    {
       mergedCode: "24000",
       name: "광주",
       prefix: "24",
@@ -621,6 +631,20 @@
     };
   }
 
+  // 인천 통합 전에 옹진군만 표기용 이동 (merge 이후에는 구 코드가 사라짐)
+  function shiftOngjinBeforeMerge(geojson) {
+    if (!geojson || !Array.isArray(geojson.features)) return geojson;
+    if (!ONGJIN_LNG_SHIFT && !ONGJIN_LAT_SHIFT) return geojson;
+    return {
+      ...geojson,
+      features: geojson.features.map((feature) => {
+        const code = String((feature.properties && feature.properties.code) || "");
+        if (code !== ONGJIN_CODE) return feature;
+        return shiftFeature(feature, ONGJIN_LNG_SHIFT, ONGJIN_LAT_SHIFT);
+      }),
+    };
+  }
+
   function shiftEastIslands(geojson) {
     if (!geojson || !Array.isArray(geojson.features)) return geojson;
     return {
@@ -635,9 +659,6 @@
           // 울릉군 MultiPolygon에 섞인 독도 첨점은 제거하고 본체만 이동
           const body = keepUlleungBodyOnly(feature);
           return shiftFeature(body, EAST_ISLAND_LNG_SHIFT, 0);
-        }
-        if (code === ONGJIN_CODE) {
-          return shiftFeature(feature, ONGJIN_LNG_SHIFT, ONGJIN_LAT_SHIFT);
         }
         return feature;
       }),
@@ -936,6 +957,42 @@
     if (alias.kind === "metro") return `metro:${district.prefix}:${alias.text}`;
     if (alias.kind === "city") return `city:${district.prefix}:${district.city}`;
     return `one:${district.code}`;
+  }
+
+  /**
+   * MapRegion.MR_MapCode / GeoJSON properties.code 로 구역을 찾는다.
+   * 합쳐진 서울·광역시·시 단위 코드도 districts 에 포함된다.
+   */
+  function matchDistrictByCode(mapCode, districts, scope) {
+    const code = String(mapCode || "").trim();
+    if (!code) return null;
+    const scopeSet = scope instanceof Set ? scope : new Set(scope || []);
+    const pool = scopeSet.size
+      ? districts.filter((district) => scopeSet.has(district.prefix))
+      : districts;
+    let hits = pool.filter((district) => String(district.code) === code);
+    if (!hits.length && scopeSet.size) {
+      hits = districts.filter((district) => String(district.code) === code);
+    }
+    if (!hits.length) return null;
+
+    let lat = 0;
+    let lng = 0;
+    const codes = new Set();
+    hits.forEach((district) => {
+      lat += district.lat;
+      lng += district.lng;
+      codes.add(String(district.code));
+      (district.memberCodes || []).forEach((member) => codes.add(String(member)));
+    });
+    return {
+      lat: lat / hits.length,
+      lng: lng / hits.length,
+      label: formatName(hits[0].name),
+      anchorKey: `one:${hits[0].code}`,
+      codes: Array.from(codes),
+      districts: hits,
+    };
   }
 
   /**
@@ -1667,7 +1724,9 @@
     ])
       .then(async ([geojson, , dokdoRaw]) => {
         collection = shiftEastIslands(
-          mergeMetroRegions(mergeCityDistricts(mergeSeoulBanks(geojson)))
+          mergeMetroRegions(
+            mergeCityDistricts(mergeSeoulBanks(shiftOngjinBeforeMerge(geojson)))
+          )
         );
         mountDokdo(dokdoRaw, geojson);
         districts = buildDistricts(collection);
@@ -1719,6 +1778,7 @@
     displayDistrictName,
     buildDistricts,
     matchDistrictByRegion,
+    matchDistrictByCode,
     matchDistrictByTitle,
     prefixesFromContext,
     indexItemsByCode,

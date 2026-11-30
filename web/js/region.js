@@ -44,12 +44,12 @@
   }
 
   function renderPlace(child) {
-    const title = escapeHtml(child.title || "장소");
+    const place = escapeHtml(String(child.place || child.title || "장소").trim());
+    const subtitle = String(child.subtitle || "").trim();
     const folder = cleanFolder(child.folder);
     const href = placeHref(folder);
     const candidates = coverCandidates(folder);
     const cover = candidates[0] || "";
-    const slug = escapeHtml(folder.split("/").pop() || folder || "place");
 
     return `
       <a class="place-card" href="${href}" data-place-folder="${escapeHtml(folder)}">
@@ -59,11 +59,15 @@
               ? `<img src="${escapeHtml(cover)}" alt="" width="800" height="500" loading="lazy" data-cover-img />`
               : ""
           }
-          <span class="place-card-fallback font-mono" aria-hidden="true">${slug}</span>
+          <span class="place-card-fallback font-mono" aria-hidden="true">${place}</span>
         </figure>
         <div class="place-card-body">
-          <p class="place-card-path font-mono">${escapeHtml(folder || "—")}</p>
-          <h3 class="font-display">${title}</h3>
+          ${
+            subtitle
+              ? `<p class="place-card-path font-mono">${escapeHtml(subtitle)}</p>`
+              : ""
+          }
+          <h3 class="font-display">${place}</h3>
         </div>
       </a>
     `;
