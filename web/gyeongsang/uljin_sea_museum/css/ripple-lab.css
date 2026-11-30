@@ -276,7 +276,8 @@ body {
   top: 10%;
   right: 0.45rem;
   bottom: 0;
-  z-index: 6;
+  /* 수심 마커가 내비·캔버스·팁보다 위에 오도록 (탑 본체는 pointer-events: none) */
+  z-index: 40;
   width: 7.6rem;
   overflow: visible;
   /* 탑 본체는 통과 — 수심 마커만 드래그 가능 */
@@ -327,7 +328,7 @@ body {
   letter-spacing: 0.02em;
   white-space: nowrap;
   transition: top 0.12s ease-out;
-  z-index: 2;
+  z-index: 10;
   pointer-events: auto;
   touch-action: none;
   cursor: ns-resize;
