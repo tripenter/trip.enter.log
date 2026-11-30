@@ -804,7 +804,8 @@ body.is-nav-locked {
   overflow: hidden;
 }
 
-@media (max-width: 768px) {
+/* 좁은 폭 또는 세로형(가로 < 세로): 지역 메뉴 → 삼선 펼침 */
+@media (max-width: 768px), (max-aspect-ratio: 1/1) {
   .nav-panel-inner {
     grid-template-columns: 1fr;
   }
@@ -820,9 +821,14 @@ body.is-nav-locked {
   .nav-dynamic {
     flex: 0;
   }
+
+  /* 인사 문구 오른쪽에 삼선이 오도록 끝쪽 정렬 유지 */
+  .nav-end {
+    gap: 0.4rem;
+  }
 }
 
-@media (min-width: 769px) {
+@media (min-width: 769px) and (min-aspect-ratio: 1/1) {
   .nav-drawer {
     display: none !important;
   }

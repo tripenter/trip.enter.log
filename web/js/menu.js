@@ -1,6 +1,7 @@
 (() => {
   const MENU_API = "/rest/get/menu";
-  const MQ_MOBILE = window.matchMedia("(max-width: 768px)");
+  // 좁은 폭 또는 세로형(가로 < 세로): 지역 메뉴를 삼선 펼침 메뉴로
+  const MQ_COMPACT = window.matchMedia("(max-width: 768px), (max-aspect-ratio: 1/1)");
 
   function escapeHtml(value) {
     return String(value)
@@ -625,6 +626,9 @@
           <span></span><span></span><span></span>
         </span>
       `;
+      // 인사 문구(함께 떠나요) 오른쪽 — 로그인/계정 영역 뒤에 삼선 메뉴
+      auth.end.appendChild(toggle);
+    } else if (toggle.parentElement !== auth.end) {
       auth.end.appendChild(toggle);
     }
 
@@ -666,12 +670,12 @@
     });
 
     const onViewportChange = () => {
-      if (!MQ_MOBILE.matches) setNavOpen(false);
+      if (!MQ_COMPACT.matches) setNavOpen(false);
     };
-    if (typeof MQ_MOBILE.addEventListener === "function") {
-      MQ_MOBILE.addEventListener("change", onViewportChange);
-    } else if (typeof MQ_MOBILE.addListener === "function") {
-      MQ_MOBILE.addListener(onViewportChange);
+    if (typeof MQ_COMPACT.addEventListener === "function") {
+      MQ_COMPACT.addEventListener("change", onViewportChange);
+    } else if (typeof MQ_COMPACT.addListener === "function") {
+      MQ_COMPACT.addListener(onViewportChange);
     }
   }
 

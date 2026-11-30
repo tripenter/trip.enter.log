@@ -1352,9 +1352,18 @@ export class ExploreEngine {
    * Supports `\n` for multi-line text.
    * @param {number} [lifeNorm] 0..1 visibility (pop/fade); default 1
    */
+  /** Bubble scale in canvas px — use CSS height so portrait matches landscape size. */
+  _speechBubbleScale() {
+    const cssW = this.canvas.clientWidth || window.innerWidth || 1;
+    const cssH = this.canvas.clientHeight || window.innerHeight || 1;
+    const dpr = this.w / Math.max(1, cssW);
+    // Landscape already used min(w,h)≈height; portrait keeps that same height basis.
+    return cssH * 0.048 * dpr;
+  }
+
   _drawSpeechBubble(ctx, x, y, text, lifeNorm = 1) {
     if (!text || lifeNorm <= 0.02) return;
-    const s = Math.min(this.w, this.h) * 0.048;
+    const s = this._speechBubbleScale();
     const fontPx = Math.max(10, Math.round(s * 0.42) - 1);
     const lines = String(text).split(/\n/);
     const lineGap = fontPx * 1.25;
@@ -1403,7 +1412,7 @@ export class ExploreEngine {
 
   /** Crabster bubble: cleaning text takes priority, else lesson/gripe title. */
   _drawCrabBubble(ctx, crab) {
-    const s = Math.min(this.w, this.h) * 0.048;
+    const s = this._speechBubbleScale();
     const by = crab.y - s * 1.55;
     if (crab.busy > 0 && crab.cleanKind) {
       const label = TRASH_LABELS[crab.cleanKind] || "쓰레기";
