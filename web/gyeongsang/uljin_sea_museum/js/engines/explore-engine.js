@@ -1053,8 +1053,9 @@ export class ExploreEngine {
     const ang = this.rov.lightAngle;
     const half = 0.42;
 
-    // Dark layer (~10% brighter so trash outside the cone stays readable)
-    ctx.fillStyle = `rgba(0, 6, 12, ${0.495 * this.visible})`;
+    // Dark layer (~10% brighter deep; Zone 06 another ~20% brighter)
+    const ventBright = this.depth >= VENT_DEPTH ? 0.8 : 1;
+    ctx.fillStyle = `rgba(0, 6, 12, ${0.495 * ventBright * this.visible})`;
     ctx.fillRect(0, 0, w, h);
 
     // Punch light cone with soft gradient (destination-out + additive beam)
