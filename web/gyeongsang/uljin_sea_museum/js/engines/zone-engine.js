@@ -1233,9 +1233,17 @@ export class ZoneEngine {
       ctx.save();
       ctx.globalAlpha = m.alpha;
       ctx.translate(m.x, m.y);
-      // Face travel direction (whale / deepfish art faces +x)
-      const heading = Math.atan2(m.vy || 0, m.vx || 1);
-      ctx.rotate(heading + (m.pitch || 0));
+      // Face travel direction; flip when going left so the belly stays world-down
+      // (a plain rotate(π) would put the belly on top).
+      const vx = m.vx || 0;
+      const vy = m.vy || 0;
+      const pitch = m.pitch || 0;
+      if (vx >= 0) {
+        ctx.rotate(Math.atan2(vy, vx || 1) + pitch);
+      } else {
+        ctx.scale(-1, 1);
+        ctx.rotate(-Math.atan2(vy, -vx) - pitch);
+      }
       const s = m.scale;
       if (m.kind === "whale") {
         this._drawWhale(ctx, s, {
