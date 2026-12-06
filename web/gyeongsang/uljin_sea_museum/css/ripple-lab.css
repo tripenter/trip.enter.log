@@ -296,10 +296,6 @@ body {
   cursor: grabbing;
 }
 
-.depth-gauge.is-dragging .depth-marker {
-  transition: none;
-}
-
 .depth-gauge__rail {
   position: relative;
   width: 100%;
@@ -327,7 +323,7 @@ body {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
   white-space: nowrap;
-  transition: top 0.12s ease-out;
+  /* No top transition — must track wheel/drag depth every frame */
   z-index: 10;
   pointer-events: auto;
   touch-action: none;
