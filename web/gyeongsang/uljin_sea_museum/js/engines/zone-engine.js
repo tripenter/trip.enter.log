@@ -434,20 +434,31 @@ export class ZoneEngine {
     const angle = (towardRight ? 0 : Math.PI) + tilt;
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
-    // Start off-screen on the line that passes through (x, y)
-    let dist = Math.hypot(this.w, this.h) * 0.28 + margin;
+    // Place spawn so the snout enters the viewport in 0.5–1.5s
+    const appearDelay = 0.5 + Math.random() * 1.0;
+    const tipLen = scale * 5.6;
+    const tipInside = (cx, cy) => {
+      const tx = cx + cos * tipLen;
+      const ty = cy + sin * tipLen;
+      return tx >= 0 && tx <= this.w && ty >= 0 && ty <= this.h;
+    };
+    let entryDist = 0;
+    const maxProbe = Math.hypot(this.w, this.h) + margin * 2;
+    for (let d = 0; d < maxProbe; d += 4) {
+      if (!tipInside(x - cos * d, y - sin * d)) {
+        entryDist = d;
+        break;
+      }
+      entryDist = d;
+    }
+    let dist = entryDist + speed * appearDelay;
     let startX = x - cos * dist;
     let startY = y - sin * dist;
-    while (
-      startX > -margin &&
-      startX < this.w + margin &&
-      startY > -margin &&
-      startY < this.h + margin
-    ) {
-      dist += scale * 2;
+    // Guarantee the snout starts off-screen (edge-case angles near a border)
+    while (tipInside(startX, startY) && dist < maxProbe) {
+      dist += 4;
       startX = x - cos * dist;
       startY = y - sin * dist;
-      if (dist > Math.hypot(this.w, this.h) + margin * 2) break;
     }
 
     this.megas.push({
