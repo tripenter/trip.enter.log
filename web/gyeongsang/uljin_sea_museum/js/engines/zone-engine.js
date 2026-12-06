@@ -1239,7 +1239,7 @@ export class ZoneEngine {
     const flukeA = anim.fluke || 0;
     const finA = anim.fin || 0;
 
-    // Top-lit blue-gray body (shared by the flukes so the tail matches the tail stock)
+    // Top-lit blue-gray body (also used by the dorsal fin)
     const bodyGrad = ctx.createLinearGradient(0, -s * 1.1, 0, s * 1.8);
     bodyGrad.addColorStop(0, "#9ab6c6");
     bodyGrad.addColorStop(0.3, "#6a8ca4");
@@ -1247,56 +1247,46 @@ export class ZoneEngine {
     bodyGrad.addColorStop(0.85, "#2f4b63");
     bodyGrad.addColorStop(1, "#1d3247");
 
-    // Horizontal flukes seen almost edge-on (drawn first so the tail stock overlaps the joint)
-    ctx.save();
-    ctx.translate(-s * 4.85, 0);
-    ctx.rotate(flukeA);
-    ctx.fillStyle = bodyGrad;
-    ctx.beginPath();
-    ctx.moveTo(s * 0.2, -s * 0.13);
-    ctx.quadraticCurveTo(-s * 0.55, -s * 0.2, -s * 1.15, -s * 0.6);
-    ctx.quadraticCurveTo(-s * 1.55, -s * 0.88, -s * 1.85, -s * 0.84);
-    ctx.quadraticCurveTo(-s * 1.55, -s * 0.42, -s * 1.38, -s * 0.06);
-    ctx.lineTo(-s * 1.46, s * 0.04);
-    ctx.quadraticCurveTo(-s * 1.58, s * 0.34, -s * 1.72, s * 0.52);
-    ctx.quadraticCurveTo(-s * 1.05, s * 0.4, -s * 0.6, s * 0.18);
-    ctx.quadraticCurveTo(-s * 0.25, s * 0.12, s * 0.2, s * 0.13);
-    ctx.closePath();
-    ctx.fill();
-    ctx.save();
-    ctx.clip();
-    ctx.globalAlpha = 0.3;
-    ctx.fillStyle = "#dceaf2";
-    for (let i = 0; i < 8; i += 1) {
-      ctx.beginPath();
-      ctx.arc(-s * (0.3 + i * 0.18), s * (-0.5 + ((i * 37) % 9) * 0.1), s * 0.022, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-    ctx.strokeStyle = "rgba(20, 35, 50, 0.22)";
-    ctx.lineWidth = Math.max(0.7, s * 0.03);
-    ctx.beginPath();
-    ctx.moveTo(-s * 1.38, -s * 0.06);
-    ctx.lineTo(-s * 1.46, s * 0.04);
-    ctx.stroke();
-    ctx.restore();
-
+    // Body, tail stock and flukes are one outline. Points behind BEND_X0 rotate
+    // progressively about it, so the stroke bends the tail instead of hinging a separate fluke.
+    const BEND_X0 = -3.3;
+    const BEND_LEN = 3.45;
+    const bend = (x, y) => {
+      const t = clamp((BEND_X0 - x) / BEND_LEN, 0, 1);
+      if (t <= 0) return [s * x, s * y];
+      const a = flukeA * 0.6 * Math.pow(t, 1.4);
+      const dx = x - BEND_X0;
+      const c = Math.cos(a);
+      const sn = Math.sin(a);
+      return [s * (BEND_X0 + dx * c - y * sn), s * (dx * sn + y * c)];
+    };
     const body = new Path2D();
-    body.moveTo(s * 5.3, s * 0.02);
+    const moveTo = (x, y) => body.moveTo(...bend(x, y));
+    const lineTo = (x, y) => body.lineTo(...bend(x, y));
+    const curveTo = (x1, y1, x2, y2, x, y) =>
+      body.bezierCurveTo(...bend(x1, y1), ...bend(x2, y2), ...bend(x, y));
+
+    moveTo(5.3, 0.02);
     // Flat, broad rostrum rising gently to the splash guard
-    body.bezierCurveTo(s * 5.2, -s * 0.35, s * 4.3, -s * 0.62, s * 3.4, -s * 0.8);
+    curveTo(5.2, -0.35, 4.3, -0.62, 3.4, -0.8);
     // Long, low back
-    body.bezierCurveTo(s * 2.2, -s * 1.02, s * 0.6, -s * 1.08, -s * 0.9, -s * 0.98);
-    body.bezierCurveTo(-s * 2.2, -s * 0.86, -s * 3.2, -s * 0.6, -s * 4.0, -s * 0.34);
-    // Narrow tail stock
-    body.bezierCurveTo(-s * 4.4, -s * 0.22, -s * 4.7, -s * 0.16, -s * 4.95, -s * 0.13);
-    body.lineTo(-s * 4.95, s * 0.13);
-    body.bezierCurveTo(-s * 4.6, s * 0.17, -s * 4.1, s * 0.27, -s * 3.4, s * 0.45);
+    curveTo(2.2, -1.02, 0.6, -1.08, -0.9, -0.98);
+    curveTo(-2.2, -0.86, -3.2, -0.6, -4.0, -0.34);
+    // Tail stock narrows, then flares straight into the upper fluke lobe
+    curveTo(-4.45, -0.21, -4.8, -0.15, -5.1, -0.16);
+    curveTo(-5.55, -0.2, -6.15, -0.55, -6.75, -0.86);
+    // Trailing edge back to the median notch
+    curveTo(-6.6, -0.62, -6.38, -0.3, -6.22, -0.05);
+    lineTo(-6.3, 0.05);
+    // Lower lobe (foreshortened)
+    curveTo(-6.4, 0.22, -6.5, 0.38, -6.62, 0.52);
+    curveTo(-6.05, 0.42, -5.5, 0.2, -5.1, 0.16);
+    curveTo(-4.75, 0.15, -4.15, 0.27, -3.4, 0.45);
     // Belly → pleated throat, deepest under the flipper
-    body.bezierCurveTo(-s * 2.4, s * 1.0, -s * 0.8, s * 1.55, s * 1.0, s * 1.72);
-    body.bezierCurveTo(s * 2.6, s * 1.86, s * 3.95, s * 1.25, s * 4.7, s * 0.6);
+    curveTo(-2.4, 1.0, -0.8, 1.55, 1.0, 1.72);
+    curveTo(2.6, 1.86, 3.95, 1.25, 4.7, 0.6);
     // Lower jaw tip
-    body.bezierCurveTo(s * 5.15, s * 0.32, s * 5.38, s * 0.16, s * 5.3, s * 0.02);
+    curveTo(5.15, 0.32, 5.38, 0.16, 5.3, 0.02);
     body.closePath();
     ctx.fillStyle = bodyGrad;
     ctx.fill(body);
