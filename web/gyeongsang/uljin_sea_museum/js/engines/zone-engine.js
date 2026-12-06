@@ -128,9 +128,10 @@ export class ZoneEngine {
     this.silt = [];
     /** Sonar rings {x,y,r,prevR,max,life,age} */
     this.sonars = [];
-    /** Large fauna crossing {x,y,vx,kind,alpha,scale,bob} */
+    /** Large fauna crossing {x,y,vx,kind,alpha,scale,bob,fromClick?} */
     this.megas = [];
     this._megaCooldown = 4;
+    this._whaleClickCooldown = 0;
     this._pointerSpeed = 0;
     this._lastPtr = { x: 0, y: 0 };
 
@@ -348,6 +349,48 @@ export class ZoneEngine {
         phase: Math.random() * Math.PI * 2,
       });
     }
+  }
+
+  /**
+   * Depth 0–60%: spawn a whale that swims through (x, y).
+   * @returns {boolean} whether a whale was summoned
+   */
+  summonWhaleAt(x, y) {
+    if (this.depth > 0.6) return false;
+    if (this._whaleClickCooldown > 0) return false;
+    const clickCap = this.reducedMotion ? 1 : 2;
+    let clickCount = 0;
+    for (const m of this.megas) {
+      if (m.fromClick) clickCount += 1;
+    }
+    if (clickCount >= clickCap) return false;
+
+    const scale =
+      Math.min(this.w, this.h) * (0.058 + Math.random() * 0.018);
+    // Enter from the nearer edge so the whale reaches the tap sooner
+    const margin = scale * 7.5;
+    const fromLeft = x + margin <= this.w + margin - x;
+    const facing = fromLeft ? 1 : -1;
+    const speed = this.reducedMotion ? 48 + Math.random() * 20 : 70 + Math.random() * 40;
+
+    this.megas.push({
+      kind: "whale",
+      fromClick: true,
+      x: facing > 0 ? -margin : this.w + margin,
+      y,
+      baseY: y,
+      vx: facing * speed,
+      scale,
+      phase: Math.random() * Math.PI * 2,
+      swimRate: this.reducedMotion ? 1.4 : 2.4 + Math.random() * 0.7,
+      pitch: 0,
+      fluke: 0,
+      fin: 0,
+      alpha: 0,
+      life: 14,
+    });
+    this._whaleClickCooldown = this.reducedMotion ? 1.6 : 0.9;
+    return true;
   }
 
   /** Sonar rings for fish outline sync */
@@ -767,11 +810,14 @@ export class ZoneEngine {
 
   _stepMegas(dt, motion) {
     this._megaCooldown -= dt;
+    if (this._whaleClickCooldown > 0) this._whaleClickCooldown -= dt;
     const megaBand = this.depth >= 0.48 && this.depth < 0.8;
-    // Leave band (scroll up/down) → push megas off-screen
+    // Leave band (scroll up/down) → push ambient megas off-screen (click whales finish pass).
+    // Whales are not cut short: they stay until the whole body has left the viewport.
     if (!megaBand) {
       for (const m of this.megas) {
-        m.life = Math.min(m.life, 0.6);
+        if (m.fromClick) continue;
+        if (m.kind !== "whale") m.life = Math.min(m.life, 0.6);
         m.vx = (m.vx >= 0 ? 1 : -1) * Math.max(Math.abs(m.vx), 90);
       }
     }
@@ -786,15 +832,26 @@ export class ZoneEngine {
       const kind = this.depth > 0.65 ? "deepfish" : "whale";
       const scale =
         kind === "whale"
-          ? Math.min(this.w, this.h) * (0.045 + Math.random() * 0.02)
+          ? Math.min(this.w, this.h) * (0.055 + Math.random() * 0.018)
           : Math.min(this.w, this.h) * (0.03 + Math.random() * 0.015);
+      const y0 = this.h * (0.28 + Math.random() * 0.4);
       this.megas.push({
         kind,
-        x: facing > 0 ? -scale * 6 : this.w + scale * 6,
-        y: this.h * (0.28 + Math.random() * 0.4),
+        x: facing > 0 ? -scale * 7.5 : this.w + scale * 7.5,
+        y: y0,
+        baseY: y0,
         vx: facing * (35 + Math.random() * 45),
         scale,
-        bob: Math.random() * Math.PI * 2,
+        phase: Math.random() * Math.PI * 2,
+        swimRate:
+          kind === "whale"
+            ? this.reducedMotion
+              ? 1.3
+              : 2.1 + Math.random() * 0.6
+            : 1.6,
+        pitch: 0,
+        fluke: 0,
+        fin: 0,
         alpha: 0,
         life: 14,
       });
@@ -802,15 +859,39 @@ export class ZoneEngine {
 
     for (let i = this.megas.length - 1; i >= 0; i -= 1) {
       const m = this.megas[i];
-      m.bob += dt * 1.2;
-      m.x += m.vx * dt * motion;
-      m.y += Math.sin(m.bob) * 6 * dt;
+      const rate = m.swimRate || 1.8;
+      m.phase = (m.phase || 0) + dt * rate * (this.reducedMotion ? 0.55 : 1);
+      if (m.baseY == null) m.baseY = m.y;
+
+      // Vertical fluke-driven swim path + slight surge on the downstroke
+      const surge = 1 + 0.12 * Math.max(0, Math.sin(m.phase + Math.PI * 0.5));
+      m.x += m.vx * dt * motion * surge;
+      const amp =
+        m.scale *
+        (m.kind === "whale" ? (this.reducedMotion ? 0.28 : 0.62) : 0.22);
+      m.y = m.baseY + Math.sin(m.phase) * amp;
+      m.pitch = Math.cos(m.phase) * (m.kind === "whale" ? 0.14 : 0.06);
+      m.fluke = Math.sin(m.phase) * (this.reducedMotion ? 0.18 : 0.42);
+      m.fin = Math.sin(m.phase * 0.9 + 0.5) * 0.22;
       m.life -= dt;
-      // Fade in/out — never full-screen opaque
-      const edge = Math.min(m.x / (this.w * 0.15), (this.w - m.x) / (this.w * 0.15), 1);
-      m.alpha = clamp(edge, 0, 1) * 0.55;
-      if (m.life <= 0 || m.x < -m.scale * 10 || m.x > this.w + m.scale * 10) {
-        this.megas.splice(i, 1);
+      const peak = m.fromClick ? 0.78 : 0.55;
+      if (m.kind === "whale") {
+        // Local +x is the head (~5.4s); the fluke reaches ~-6.6s. Pitch adds a little.
+        // Stay fully visible until that whole span has cleared the exit edge.
+        const head = m.scale * 5.6;
+        const tail = m.scale * 7.2;
+        const facingRight = m.vx >= 0;
+        const left = m.x - (facingRight ? tail : head);
+        const right = m.x + (facingRight ? head : tail);
+        const exited = facingRight ? left > this.w : right < 0;
+        m.alpha = peak;
+        if (exited) this.megas.splice(i, 1);
+      } else {
+        const edge = Math.min(m.x / (this.w * 0.15), (this.w - m.x) / (this.w * 0.15), 1);
+        m.alpha = clamp(edge, 0, 1) * peak;
+        if (m.life <= 0 || m.x < -m.scale * 12 || m.x > this.w + m.scale * 12) {
+          this.megas.splice(i, 1);
+        }
       }
     }
   }
@@ -1123,25 +1204,13 @@ export class ZoneEngine {
       ctx.globalAlpha = m.alpha;
       ctx.translate(m.x, m.y);
       ctx.scale(m.vx >= 0 ? 1 : -1, 1);
+      if (m.pitch) ctx.rotate(m.pitch);
       const s = m.scale;
       if (m.kind === "whale") {
-        // Stylized mysticeti silhouette (연출) — modest size, not full-bleed
-        ctx.fillStyle = "rgba(30, 45, 58, 0.85)";
-        ctx.beginPath();
-        ctx.ellipse(0, 0, s * 4.2, s * 1.35, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(s * 3.2, -s * 0.2);
-        ctx.quadraticCurveTo(s * 5.2, -s * 1.8, s * 4.6, s * 0.4);
-        ctx.quadraticCurveTo(s * 3.8, s * 0.3, s * 3.2, 0);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.ellipse(-s * 3.2, s * 0.15, s * 0.9, s * 0.55, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "rgba(180, 210, 230, 0.25)";
-        ctx.beginPath();
-        ctx.arc(s * 2.6, -s * 0.15, s * 0.12, 0, Math.PI * 2);
-        ctx.fill();
+        this._drawWhale(ctx, s, {
+          fluke: m.fluke || 0,
+          fin: m.fin || 0,
+        });
       } else {
         // Deep elongated silhouette
         ctx.fillStyle = "rgba(20, 40, 48, 0.8)";
@@ -1158,6 +1227,224 @@ export class ZoneEngine {
       }
       ctx.restore();
     }
+  }
+
+  /**
+   * Blue-whale side profile (연출) — slender tapering body, flat U-shaped rostrum,
+   * deep pleated throat, slim flipper, tiny falcate dorsal far aft, horizontal flukes.
+   * Local +x = head direction; spans about +5.4s (snout) to -6.7s (fluke tips).
+   * Fluke/fin angles animate the swim stroke.
+   */
+  _drawWhale(ctx, s, anim = {}) {
+    const flukeA = anim.fluke || 0;
+    const finA = anim.fin || 0;
+
+    // Horizontal flukes seen almost edge-on (drawn first so the tail stock overlaps the joint)
+    ctx.save();
+    ctx.translate(-s * 4.85, 0);
+    ctx.rotate(flukeA);
+    const flukeGrad = ctx.createLinearGradient(0, -s * 0.9, 0, s * 0.6);
+    flukeGrad.addColorStop(0, "#7896ab");
+    flukeGrad.addColorStop(0.5, "#4a6a82");
+    flukeGrad.addColorStop(1, "#263f55");
+    ctx.fillStyle = flukeGrad;
+    ctx.beginPath();
+    ctx.moveTo(s * 0.2, -s * 0.13);
+    ctx.quadraticCurveTo(-s * 0.55, -s * 0.2, -s * 1.15, -s * 0.6);
+    ctx.quadraticCurveTo(-s * 1.55, -s * 0.88, -s * 1.85, -s * 0.84);
+    ctx.quadraticCurveTo(-s * 1.55, -s * 0.42, -s * 1.38, -s * 0.06);
+    ctx.lineTo(-s * 1.46, s * 0.04);
+    ctx.quadraticCurveTo(-s * 1.58, s * 0.34, -s * 1.72, s * 0.52);
+    ctx.quadraticCurveTo(-s * 1.05, s * 0.4, -s * 0.6, s * 0.18);
+    ctx.quadraticCurveTo(-s * 0.25, s * 0.12, s * 0.2, s * 0.13);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "rgba(20, 35, 50, 0.3)";
+    ctx.lineWidth = Math.max(0.7, s * 0.03);
+    ctx.beginPath();
+    ctx.moveTo(-s * 1.38, -s * 0.06);
+    ctx.lineTo(-s * 1.46, s * 0.04);
+    ctx.stroke();
+    ctx.restore();
+
+    // Top-lit blue-gray body
+    const bodyGrad = ctx.createLinearGradient(0, -s * 1.1, 0, s * 1.3);
+    bodyGrad.addColorStop(0, "#9ab6c6");
+    bodyGrad.addColorStop(0.3, "#6a8ca4");
+    bodyGrad.addColorStop(0.58, "#4a6c86");
+    bodyGrad.addColorStop(0.85, "#2f4b63");
+    bodyGrad.addColorStop(1, "#1d3247");
+
+    const body = new Path2D();
+    body.moveTo(s * 5.3, s * 0.02);
+    // Flat, broad rostrum rising gently to the splash guard
+    body.bezierCurveTo(s * 5.2, -s * 0.35, s * 4.3, -s * 0.62, s * 3.4, -s * 0.8);
+    // Long, low back
+    body.bezierCurveTo(s * 2.2, -s * 1.02, s * 0.6, -s * 1.08, -s * 0.9, -s * 0.98);
+    body.bezierCurveTo(-s * 2.2, -s * 0.86, -s * 3.2, -s * 0.6, -s * 4.0, -s * 0.34);
+    // Narrow tail stock
+    body.bezierCurveTo(-s * 4.4, -s * 0.22, -s * 4.7, -s * 0.16, -s * 4.95, -s * 0.13);
+    body.lineTo(-s * 4.95, s * 0.13);
+    body.bezierCurveTo(-s * 4.6, s * 0.17, -s * 4.1, s * 0.27, -s * 3.4, s * 0.45);
+    // Belly → pleated throat, deepest under the flipper
+    body.bezierCurveTo(-s * 2.2, s * 0.8, -s * 0.6, s * 1.14, s * 1.0, s * 1.3);
+    body.bezierCurveTo(s * 2.5, s * 1.42, s * 3.85, s * 1.05, s * 4.7, s * 0.56);
+    // Lower jaw tip
+    body.bezierCurveTo(s * 5.15, s * 0.32, s * 5.38, s * 0.16, s * 5.3, s * 0.02);
+    body.closePath();
+    ctx.fillStyle = bodyGrad;
+    ctx.fill(body);
+
+    ctx.save();
+    ctx.clip(body);
+
+    // Mottled, weathered skin
+    ctx.globalAlpha = 0.09;
+    ctx.fillStyle = "#c5d8e4";
+    for (let i = 0; i < 22; i += 1) {
+      const px = s * (4.0 - i * 0.36);
+      const py = s * (-0.82 + ((i * 53) % 9) * 0.08);
+      ctx.beginPath();
+      ctx.ellipse(px, py, s * (0.16 + (i % 4) * 0.06), s * (0.06 + (i % 3) * 0.025), -0.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 0.3;
+    ctx.fillStyle = "#dceaf2";
+    for (let i = 0; i < 34; i += 1) {
+      const px = s * (4.3 - i * 0.24);
+      const py = s * (-0.85 + ((i * 37) % 11) * 0.07);
+      ctx.beginPath();
+      ctx.arc(px, py, s * (0.02 + (i % 3) * 0.008), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Chin & rostrum tubercles
+    for (let i = 0; i < 12; i += 1) {
+      const px = s * (4.55 + (i % 6) * 0.13);
+      const py = s * (0.14 + Math.floor(i / 6) * 0.13);
+      ctx.beginPath();
+      ctx.arc(px, py, s * 0.025, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Belly shadow for volume
+    const shade = ctx.createLinearGradient(0, s * 0.2, 0, s * 1.45);
+    shade.addColorStop(0, "rgba(10, 22, 34, 0)");
+    shade.addColorStop(1, "rgba(10, 22, 34, 0.35)");
+    ctx.fillStyle = shade;
+    ctx.fillRect(-s * 5, s * 0.2, s * 10.5, s * 1.3);
+
+    // Ventral grooves (throat pleats) — from chin back to the navel
+    ctx.beginPath();
+    ctx.moveTo(s * 5.2, s * 0.12);
+    ctx.quadraticCurveTo(s * 3.8, s * 0.38, s * 2.45, s * 0.3);
+    ctx.bezierCurveTo(s * 1.4, s * 0.34, s * 0.2, s * 0.52, -s * 0.6, s * 0.82);
+    ctx.lineTo(-s * 0.6, s * 1.4);
+    ctx.lineTo(s * 5.5, s * 1.4);
+    ctx.closePath();
+    ctx.clip();
+    ctx.lineCap = "round";
+    const grooveFade = (rgb, a) => {
+      const g = ctx.createLinearGradient(-s * 0.6, 0, s * 1.6, 0);
+      g.addColorStop(0, `rgba(${rgb}, 0)`);
+      g.addColorStop(1, `rgba(${rgb}, ${a})`);
+      return g;
+    };
+    ctx.strokeStyle = grooveFade("18, 35, 50", 0.45);
+    ctx.lineWidth = Math.max(0.8, s * 0.035);
+    for (let i = 0; i < 13; i += 1) {
+      const t = i / 12;
+      ctx.beginPath();
+      ctx.moveTo(s * (5.15 - t * 0.3), s * (0.16 + t * 0.3));
+      ctx.bezierCurveTo(
+        s * 3.8, s * (0.42 + t * 0.64),
+        s * 2.0, s * (0.5 + t * 0.8),
+        -s * 0.6, s * (0.84 + t * 0.4)
+      );
+      ctx.stroke();
+    }
+    ctx.strokeStyle = grooveFade("190, 215, 230", 0.16);
+    ctx.lineWidth = Math.max(0.6, s * 0.025);
+    for (let i = 0; i < 12; i += 1) {
+      const t = (i + 0.5) / 12;
+      ctx.beginPath();
+      ctx.moveTo(s * (5.15 - t * 0.3), s * (0.16 + t * 0.3));
+      ctx.bezierCurveTo(
+        s * 3.8, s * (0.42 + t * 0.64),
+        s * 2.0, s * (0.5 + t * 0.8),
+        -s * 0.6, s * (0.84 + t * 0.4)
+      );
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Long mouthline dipping toward the eye
+    ctx.strokeStyle = "rgba(22, 38, 52, 0.6)";
+    ctx.lineWidth = Math.max(1, s * 0.05);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(s * 5.25, s * 0.06);
+    ctx.quadraticCurveTo(s * 3.9, s * 0.38, s * 2.45, s * 0.26);
+    ctx.stroke();
+
+    // Small eye just above/behind the mouth corner, with skin folds
+    ctx.strokeStyle = "rgba(22, 38, 52, 0.35)";
+    ctx.lineWidth = Math.max(0.7, s * 0.025);
+    ctx.beginPath();
+    ctx.ellipse(s * 2.18, s * 0.04, s * 0.2, s * 0.13, 0.1, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(12, 22, 32, 0.92)";
+    ctx.beginPath();
+    ctx.ellipse(s * 2.18, s * 0.05, s * 0.09, s * 0.065, 0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(200, 220, 230, 0.35)";
+    ctx.beginPath();
+    ctx.arc(s * 2.15, s * 0.03, s * 0.025, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Splash guard & blowhole on the crown
+    ctx.fillStyle = "rgba(160, 190, 208, 0.35)";
+    ctx.beginPath();
+    ctx.ellipse(s * 3.35, -s * 0.78, s * 0.3, s * 0.07, -0.18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(25, 40, 55, 0.4)";
+    ctx.lineWidth = Math.max(0.7, s * 0.03);
+    ctx.beginPath();
+    ctx.moveTo(s * 3.2, -s * 0.8);
+    ctx.quadraticCurveTo(s * 3.3, -s * 0.86, s * 3.42, -s * 0.81);
+    ctx.stroke();
+
+    // Tiny falcate dorsal fin far aft
+    ctx.fillStyle = "#4a6c86";
+    ctx.beginPath();
+    ctx.moveTo(-s * 2.35, -s * 0.78);
+    ctx.quadraticCurveTo(-s * 2.75, -s * 0.9, -s * 3.1, -s * 1.08);
+    ctx.quadraticCurveTo(-s * 3.02, -s * 0.84, -s * 3.2, -s * 0.66);
+    ctx.lineTo(-s * 2.8, -s * 0.6);
+    ctx.closePath();
+    ctx.fill();
+
+    // Slim pectoral flipper (beats lightly while swimming)
+    ctx.save();
+    ctx.translate(s * 1.35, s * 0.72);
+    ctx.rotate(finA);
+    const finGrad = ctx.createLinearGradient(0, 0, -s * 1.6, s * 1.3);
+    finGrad.addColorStop(0, "#6a8ca4");
+    finGrad.addColorStop(1, "#2a455c");
+    ctx.fillStyle = finGrad;
+    ctx.beginPath();
+    ctx.moveTo(s * 0.25, -s * 0.1);
+    ctx.bezierCurveTo(-s * 0.2, s * 0.35, -s * 0.9, s * 0.95, -s * 1.75, s * 1.35);
+    ctx.bezierCurveTo(-s * 1.45, s * 1.45, -s * 0.85, s * 1.15, -s * 0.3, s * 0.45);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "rgba(200, 222, 235, 0.3)";
+    ctx.lineWidth = Math.max(0.6, s * 0.025);
+    ctx.beginPath();
+    ctx.moveTo(s * 0.2, -s * 0.06);
+    ctx.bezierCurveTo(-s * 0.2, s * 0.37, -s * 0.9, s * 0.95, -s * 1.7, s * 1.33);
+    ctx.stroke();
+    ctx.restore();
   }
 
   _drawSilt(ctx) {
