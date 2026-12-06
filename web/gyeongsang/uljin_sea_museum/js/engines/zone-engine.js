@@ -903,7 +903,6 @@ export class ZoneEngine {
       m.fluke = Math.sin(m.phase) * (this.reducedMotion ? 0.12 : 0.28);
       m.fin = Math.sin(m.phase * 0.9 + 0.5) * (m.kind === "whale" ? 0.14 : 0.22);
       m.life -= dt;
-      const peak = m.fromClick ? 0.78 : 0.55;
       if (m.kind === "whale") {
         // Local +x is the head (~5.4s); the fluke reaches ~-6.7s.
         // Spawn starts off-screen — only despawn after entering, then clearing any edge.
@@ -914,9 +913,10 @@ export class ZoneEngine {
           m.y > -pad &&
           m.y < this.h + pad;
         if (onScreen) m._entered = true;
-        m.alpha = peak;
+        m.alpha = 1;
         if (m._entered && !onScreen) this.megas.splice(i, 1);
       } else {
+        const peak = 0.55;
         const edge = Math.min(m.x / (this.w * 0.15), (this.w - m.x) / (this.w * 0.15), 1);
         m.alpha = clamp(edge, 0, 1) * peak;
         if (m.life <= 0 || m.x < -m.scale * 12 || m.x > this.w + m.scale * 12) {
