@@ -351,6 +351,60 @@ export class ZoneEngine {
     }
   }
 
+  /** Typical on-screen whale scale band (click / ambient). */
+  _whaleScaleBand() {
+    const m = Math.min(this.w, this.h);
+    const min = m * 0.0754;
+    const max = m * 0.0988;
+    return { min, max, mid: (min + max) * 0.5 };
+  }
+
+  /**
+   * Size + tone for a new whale. If one is already on screen, the newcomer is
+   * 60–80% smaller when the first is large, or 60–80% larger when the first is small.
+   * tone 0 = bright (small), 1 = dark (large).
+   */
+  _pickWhaleScaleAndTone() {
+    const { min, max, mid } = this._whaleScaleBand();
+    const whales = this.megas.filter((m) => m.kind === "whale");
+    if (!whales.length) {
+      const scale = min + Math.random() * (max - min);
+      return { scale, tone: clamp((scale - min) / (max - min || 1), 0, 1) };
+    }
+    const first = whales[0];
+    const firstIsLarge = first.scale >= mid;
+    let scale;
+    if (firstIsLarge) {
+      scale = first.scale * (0.6 + Math.random() * 0.2);
+      first.tone = 0.85;
+      return { scale: clamp(scale, min * 0.55, max * 1.1), tone: 0.12 };
+    }
+    scale = first.scale * (1.6 + Math.random() * 0.2);
+    first.tone = 0.12;
+    return { scale: clamp(scale, min * 0.9, max * 1.85), tone: 0.88 };
+  }
+
+  /** Shift a #rrggbb toward bright cyan (tone→0) or deep slate (tone→1). */
+  _whaleToneHex(hex, tone) {
+    const n = parseInt(hex.slice(1), 16);
+    let r = (n >> 16) & 255;
+    let g = (n >> 8) & 255;
+    let b = n & 255;
+    const t = clamp(tone, 0, 1);
+    if (t < 0.5) {
+      const k = (0.5 - t) * 2;
+      r = Math.round(r + (170 - r) * k * 0.45);
+      g = Math.round(g + (230 - g) * k * 0.55);
+      b = Math.round(b + (245 - b) * k * 0.4);
+    } else {
+      const k = (t - 0.5) * 2;
+      r = Math.round(r * (1 - k * 0.5));
+      g = Math.round(g * (1 - k * 0.42));
+      b = Math.round(b * (1 - k * 0.32));
+    }
+    return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
+  }
+
   /**
    * Depth 0–60%: spawn a whale that swims through (x, y).
    * @returns {boolean} whether a whale was summoned
@@ -365,8 +419,7 @@ export class ZoneEngine {
     }
     if (clickCount >= clickCap) return false;
 
-    const scale =
-      Math.min(this.w, this.h) * (0.0754 + Math.random() * 0.0234);
+    const { scale, tone } = this._pickWhaleScaleAndTone();
     const margin = scale * 7.5;
     const speed = this.reducedMotion ? 48 + Math.random() * 20 : 70 + Math.random() * 40;
     // Random heading through the tap: L↔R plus diagonal up/down (avoid near-vertical)
@@ -402,6 +455,7 @@ export class ZoneEngine {
       vx: cos * speed,
       vy: sin * speed,
       scale,
+      tone,
       phase: Math.random() * Math.PI * 2,
       swimRate: this.reducedMotion ? 1.4 : 2.4 + Math.random() * 0.7,
       pitch: 0,
@@ -851,10 +905,13 @@ export class ZoneEngine {
       this._megaCooldown = 9 + Math.random() * 14;
       const facing = Math.random() < 0.5 ? 1 : -1;
       const kind = this.depth > 0.65 ? "deepfish" : "whale";
-      const scale =
-        kind === "whale"
-          ? Math.min(this.w, this.h) * (0.0715 + Math.random() * 0.0234)
-          : Math.min(this.w, this.h) * (0.03 + Math.random() * 0.015);
+      let scale;
+      let tone = 0.5;
+      if (kind === "whale") {
+        ({ scale, tone } = this._pickWhaleScaleAndTone());
+      } else {
+        scale = Math.min(this.w, this.h) * (0.03 + Math.random() * 0.015);
+      }
       const y0 = this.h * (0.28 + Math.random() * 0.4);
       this.megas.push({
         kind,
@@ -863,6 +920,7 @@ export class ZoneEngine {
         baseY: y0,
         vx: facing * (35 + Math.random() * 45),
         scale,
+        tone,
         phase: Math.random() * Math.PI * 2,
         swimRate:
           kind === "whale"
@@ -1249,6 +1307,7 @@ export class ZoneEngine {
         this._drawWhale(ctx, s, {
           fluke: m.fluke || 0,
           fin: m.fin || 0,
+          tone: m.tone ?? 0.5,
         });
       } else {
         // Deep elongated silhouette
@@ -1277,14 +1336,17 @@ export class ZoneEngine {
   _drawWhale(ctx, s, anim = {}) {
     const flukeA = anim.fluke || 0;
     const finA = anim.fin || 0;
+    const tone = anim.tone ?? 0.5;
+    const c = (hex) => this._whaleToneHex(hex, tone);
 
     // Top-lit blue-gray body (also used by the dorsal fin)
+    // tone 0 = bright/small, tone 1 = dark/large
     const bodyGrad = ctx.createLinearGradient(0, -s * 1.1, 0, s * 1.8);
-    bodyGrad.addColorStop(0, "#9ab6c6");
-    bodyGrad.addColorStop(0.3, "#6a8ca4");
-    bodyGrad.addColorStop(0.58, "#4a6c86");
-    bodyGrad.addColorStop(0.85, "#2f4b63");
-    bodyGrad.addColorStop(1, "#1d3247");
+    bodyGrad.addColorStop(0, c("#9ab6c6"));
+    bodyGrad.addColorStop(0.3, c("#6a8ca4"));
+    bodyGrad.addColorStop(0.58, c("#4a6c86"));
+    bodyGrad.addColorStop(0.85, c("#2f4b63"));
+    bodyGrad.addColorStop(1, c("#1d3247"));
 
     // Body, tail stock and flukes are one outline. Points behind BEND_X0 rotate
     // progressively about it, so the stroke bends the tail instead of hinging a separate fluke.
@@ -1334,8 +1396,8 @@ export class ZoneEngine {
     ctx.clip(body);
 
     // Mottled, weathered skin
-    ctx.globalAlpha = 0.09;
-    ctx.fillStyle = "#c5d8e4";
+    ctx.globalAlpha = 0.09 + (1 - tone) * 0.06;
+    ctx.fillStyle = c("#c5d8e4");
     for (let i = 0; i < 22; i += 1) {
       const px = s * (4.0 - i * 0.36);
       const py = s * (-0.82 + ((i * 53) % 9) * 0.08);
@@ -1343,8 +1405,8 @@ export class ZoneEngine {
       ctx.ellipse(px, py, s * (0.16 + (i % 4) * 0.06), s * (0.06 + (i % 3) * 0.025), -0.1, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.globalAlpha = 0.3;
-    ctx.fillStyle = "#dceaf2";
+    ctx.globalAlpha = 0.22 + (1 - tone) * 0.18;
+    ctx.fillStyle = c("#dceaf2");
     for (let i = 0; i < 34; i += 1) {
       const px = s * (4.3 - i * 0.24);
       const py = s * (-0.85 + ((i * 37) % 11) * 0.07);
@@ -1362,10 +1424,10 @@ export class ZoneEngine {
     }
     ctx.globalAlpha = 1;
 
-    // Belly shadow for volume
+    // Belly shadow for volume (heavier on dark/large whales)
     const shade = ctx.createLinearGradient(0, s * 0.3, 0, s * 1.9);
     shade.addColorStop(0, "rgba(10, 22, 34, 0)");
-    shade.addColorStop(1, "rgba(10, 22, 34, 0.38)");
+    shade.addColorStop(1, `rgba(10, 22, 34, ${0.22 + tone * 0.28})`);
     ctx.fillStyle = shade;
     ctx.fillRect(-s * 5, s * 0.3, s * 10.5, s * 1.7);
 
@@ -1464,8 +1526,8 @@ export class ZoneEngine {
     ctx.translate(s * 1.35, s * 0.85);
     ctx.rotate(finA);
     const finGrad = ctx.createLinearGradient(0, 0, -s * 1.6, s * 1.3);
-    finGrad.addColorStop(0, "#6a8ca4");
-    finGrad.addColorStop(1, "#2a455c");
+    finGrad.addColorStop(0, c("#6a8ca4"));
+    finGrad.addColorStop(1, c("#2a455c"));
     ctx.fillStyle = finGrad;
     ctx.beginPath();
     ctx.moveTo(s * 0.25, -s * 0.1);
