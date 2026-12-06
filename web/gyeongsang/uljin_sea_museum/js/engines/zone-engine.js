@@ -973,7 +973,10 @@ export class ZoneEngine {
       const bob = Math.sin(m.phase) * amp;
       m.x = m.baseX + (-vy / spd) * bob;
       m.y = m.baseY + (vx / spd) * bob;
-      m.pitch = Math.cos(m.phase) * 0.06;
+      // Face the path direction (not the bob); tiny pitch is a swim nod only
+      m.faceX = vx;
+      m.faceY = vy;
+      m.pitch = Math.cos(m.phase) * 0.04;
       m.fluke = Math.sin(m.phase) * (this.reducedMotion ? 0.12 : 0.28);
       m.fin = Math.sin(m.phase * 0.9 + 0.5) * (m.kind === "whale" ? 0.14 : 0.22);
       m.life -= dt;
@@ -1307,16 +1310,17 @@ export class ZoneEngine {
       ctx.save();
       ctx.globalAlpha = m.alpha;
       ctx.translate(m.x, m.y);
-      // Face travel direction; flip when going left so the belly stays world-down
-      // (a plain rotate(π) would put the belly on top).
-      const vx = m.vx || 0;
-      const vy = m.vy || 0;
+      // Face travel direction; flip X when going left so the belly stays world-down
+      // (rotate(π) alone would put the belly on top).
+      const fx = m.faceX != null ? m.faceX : m.vx || 0;
+      const fy = m.faceY != null ? m.faceY : m.vy || 0;
       const pitch = m.pitch || 0;
-      if (vx >= 0) {
-        ctx.rotate(Math.atan2(vy, vx || 1) + pitch);
+      if (fx >= 0) {
+        ctx.rotate(Math.atan2(fy, fx || 1) + pitch);
       } else {
         ctx.scale(-1, 1);
-        ctx.rotate(-Math.atan2(vy, -vx) - pitch);
+        // After flip, +atan2(fy, -fx) aims the snout along (fx, fy)
+        ctx.rotate(Math.atan2(fy, -fx) + pitch);
       }
       const s = m.scale;
       if (m.kind === "whale") {
