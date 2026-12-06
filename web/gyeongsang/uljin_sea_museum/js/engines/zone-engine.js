@@ -366,7 +366,7 @@ export class ZoneEngine {
     if (clickCount >= clickCap) return false;
 
     const scale =
-      Math.min(this.w, this.h) * (0.058 + Math.random() * 0.018);
+      Math.min(this.w, this.h) * (0.0754 + Math.random() * 0.0234);
     // Enter from the nearer edge so the whale reaches the tap sooner
     const margin = scale * 7.5;
     const fromLeft = x + margin <= this.w + margin - x;
@@ -832,7 +832,7 @@ export class ZoneEngine {
       const kind = this.depth > 0.65 ? "deepfish" : "whale";
       const scale =
         kind === "whale"
-          ? Math.min(this.w, this.h) * (0.055 + Math.random() * 0.018)
+          ? Math.min(this.w, this.h) * (0.0715 + Math.random() * 0.0234)
           : Math.min(this.w, this.h) * (0.03 + Math.random() * 0.015);
       const y0 = this.h * (0.28 + Math.random() * 0.4);
       this.megas.push({
