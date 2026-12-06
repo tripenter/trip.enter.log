@@ -367,19 +367,40 @@ export class ZoneEngine {
 
     const scale =
       Math.min(this.w, this.h) * (0.0754 + Math.random() * 0.0234);
-    // Enter from the nearer edge so the whale reaches the tap sooner
     const margin = scale * 7.5;
-    const fromLeft = x + margin <= this.w + margin - x;
-    const facing = fromLeft ? 1 : -1;
     const speed = this.reducedMotion ? 48 + Math.random() * 20 : 70 + Math.random() * 40;
+    // Random heading through the tap: L↔R plus diagonal up/down (avoid near-vertical)
+    const maxTilt = this.reducedMotion ? 0.4 : 0.85;
+    const towardRight = Math.random() < 0.5;
+    const tilt = (Math.random() * 2 - 1) * maxTilt;
+    const angle = (towardRight ? 0 : Math.PI) + tilt;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    // Start off-screen on the line that passes through (x, y)
+    let dist = Math.hypot(this.w, this.h) * 0.28 + margin;
+    let startX = x - cos * dist;
+    let startY = y - sin * dist;
+    while (
+      startX > -margin &&
+      startX < this.w + margin &&
+      startY > -margin &&
+      startY < this.h + margin
+    ) {
+      dist += scale * 2;
+      startX = x - cos * dist;
+      startY = y - sin * dist;
+      if (dist > Math.hypot(this.w, this.h) + margin * 2) break;
+    }
 
     this.megas.push({
       kind: "whale",
       fromClick: true,
-      x: facing > 0 ? -margin : this.w + margin,
-      y,
-      baseY: y,
-      vx: facing * speed,
+      x: startX,
+      y: startY,
+      baseX: startX,
+      baseY: startY,
+      vx: cos * speed,
+      vy: sin * speed,
       scale,
       phase: Math.random() * Math.PI * 2,
       swimRate: this.reducedMotion ? 1.4 : 2.4 + Math.random() * 0.7,
@@ -863,29 +884,38 @@ export class ZoneEngine {
       m.phase = (m.phase || 0) + dt * rate * (this.reducedMotion ? 0.55 : 1);
       if (m.baseY == null) m.baseY = m.y;
 
-      // Vertical fluke-driven swim path + slight surge on the downstroke
+      // Path along (vx, vy) + slight surge; bob is perpendicular to travel
       const surge = 1 + 0.12 * Math.max(0, Math.sin(m.phase + Math.PI * 0.5));
-      m.x += m.vx * dt * motion * surge;
+      if (m.baseX == null) m.baseX = m.x;
+      if (m.baseY == null) m.baseY = m.y;
+      const vx = m.vx || 0;
+      const vy = m.vy || 0;
+      const spd = Math.hypot(vx, vy) || 1;
+      m.baseX += vx * dt * motion * surge;
+      m.baseY += vy * dt * motion * surge;
       const amp =
         m.scale *
         (m.kind === "whale" ? (this.reducedMotion ? 0.12 : 0.26) : 0.22);
-      m.y = m.baseY + Math.sin(m.phase) * amp;
+      const bob = Math.sin(m.phase) * amp;
+      m.x = m.baseX + (-vy / spd) * bob;
+      m.y = m.baseY + (vx / spd) * bob;
       m.pitch = Math.cos(m.phase) * 0.06;
       m.fluke = Math.sin(m.phase) * (this.reducedMotion ? 0.12 : 0.28);
       m.fin = Math.sin(m.phase * 0.9 + 0.5) * (m.kind === "whale" ? 0.14 : 0.22);
       m.life -= dt;
       const peak = m.fromClick ? 0.78 : 0.55;
       if (m.kind === "whale") {
-        // Local +x is the head (~5.4s); the fluke reaches ~-6.6s. Pitch adds a little.
-        // Stay fully visible until that whole span has cleared the exit edge.
-        const head = m.scale * 5.6;
-        const tail = m.scale * 7.2;
-        const facingRight = m.vx >= 0;
-        const left = m.x - (facingRight ? tail : head);
-        const right = m.x + (facingRight ? head : tail);
-        const exited = facingRight ? left > this.w : right < 0;
+        // Local +x is the head (~5.4s); the fluke reaches ~-6.7s.
+        // Spawn starts off-screen — only despawn after entering, then clearing any edge.
+        const pad = m.scale * 7.5;
+        const onScreen =
+          m.x > -pad &&
+          m.x < this.w + pad &&
+          m.y > -pad &&
+          m.y < this.h + pad;
+        if (onScreen) m._entered = true;
         m.alpha = peak;
-        if (exited) this.megas.splice(i, 1);
+        if (m._entered && !onScreen) this.megas.splice(i, 1);
       } else {
         const edge = Math.min(m.x / (this.w * 0.15), (this.w - m.x) / (this.w * 0.15), 1);
         m.alpha = clamp(edge, 0, 1) * peak;
@@ -1203,8 +1233,9 @@ export class ZoneEngine {
       ctx.save();
       ctx.globalAlpha = m.alpha;
       ctx.translate(m.x, m.y);
-      ctx.scale(m.vx >= 0 ? 1 : -1, 1);
-      if (m.pitch) ctx.rotate(m.pitch);
+      // Face travel direction (whale / deepfish art faces +x)
+      const heading = Math.atan2(m.vy || 0, m.vx || 1);
+      ctx.rotate(heading + (m.pitch || 0));
       const s = m.scale;
       if (m.kind === "whale") {
         this._drawWhale(ctx, s, {
