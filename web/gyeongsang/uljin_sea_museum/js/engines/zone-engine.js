@@ -360,8 +360,8 @@ export class ZoneEngine {
   }
 
   /**
-   * Size + tone for a new whale. With one already on screen, the smaller is
-   * 70–90% smaller than the larger (remaining size 10–30%).
+   * Size + tone for a new whale. With one already on screen, the newcomer is
+   * sized against it (70–90% smaller or larger) without mutating the first.
    * tone 0 = brighter (small), 1 = darker (large).
    */
   _pickWhaleScaleAndTone() {
@@ -377,16 +377,17 @@ export class ZoneEngine {
     // remain 0.10–0.30 → small is 70–90% smaller than large
     const remain = 0.1 + Math.random() * 0.2;
     if (first.scale >= mid) {
-      // First is large → newcomer is the small one
-      first.tone = 0.85;
-      return { scale: Math.max(min * 0.12, first.scale * remain), tone: 0.32 };
+      // First is large → newcomer is small / brighter (first unchanged)
+      return {
+        scale: Math.max(min * 0.12, first.scale * remain),
+        tone: 0.32,
+      };
     }
-    // First is small → newcomer is large; keep first at remain × large
-    let large = first.scale / remain;
-    large = Math.min(large, max * 2.4);
-    first.scale = large * remain;
-    first.tone = 0.32;
-    return { scale: large, tone: 0.88 };
+    // First is small → newcomer is large / darker (first unchanged)
+    return {
+      scale: Math.min(first.scale / remain, max * 2.4),
+      tone: 0.88,
+    };
   }
 
   /** Shift a #rrggbb slightly lighter (tone→0) or deeper slate (tone→1). */
