@@ -412,11 +412,10 @@ export class ZoneEngine {
   }
 
   /**
-   * Depth 0–60%: spawn a whale that swims through (x, y).
+   * Spawn a whale that swims through (x, y), at any depth.
    * @returns {boolean} whether a whale was summoned
    */
   summonWhaleAt(x, y) {
-    if (this.depth > 0.6) return false;
     if (this._whaleClickCooldown > 0) return false;
     const clickCap = this.reducedMotion ? 1 : 2;
     let clickCount = 0;

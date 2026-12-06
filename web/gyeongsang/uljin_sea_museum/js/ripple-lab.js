@@ -81,10 +81,8 @@ function boot() {
     }
     const pz = mapTo(zoneCanvas, x, y);
     zone.pulseAt(pz.x, pz.y);
-    // Depth 0–60%: whale passes through the tap point
-    if (zone.depth <= 0.6) {
-      zone.summonWhaleAt(pz.x, pz.y);
-    }
+    // Whale passes through the tap point at any depth
+    zone.summonWhaleAt(pz.x, pz.y);
     const pe = mapTo(exploreCanvas, x, y);
     explore.goTo(pe.x, pe.y);
 
