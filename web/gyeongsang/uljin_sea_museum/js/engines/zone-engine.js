@@ -868,11 +868,11 @@ export class ZoneEngine {
       m.x += m.vx * dt * motion * surge;
       const amp =
         m.scale *
-        (m.kind === "whale" ? (this.reducedMotion ? 0.28 : 0.62) : 0.22);
+        (m.kind === "whale" ? (this.reducedMotion ? 0.12 : 0.26) : 0.22);
       m.y = m.baseY + Math.sin(m.phase) * amp;
-      m.pitch = Math.cos(m.phase) * (m.kind === "whale" ? 0.14 : 0.06);
-      m.fluke = Math.sin(m.phase) * (this.reducedMotion ? 0.18 : 0.42);
-      m.fin = Math.sin(m.phase * 0.9 + 0.5) * 0.22;
+      m.pitch = Math.cos(m.phase) * 0.06;
+      m.fluke = Math.sin(m.phase) * (this.reducedMotion ? 0.12 : 0.28);
+      m.fin = Math.sin(m.phase * 0.9 + 0.5) * (m.kind === "whale" ? 0.14 : 0.22);
       m.life -= dt;
       const peak = m.fromClick ? 0.78 : 0.55;
       if (m.kind === "whale") {
