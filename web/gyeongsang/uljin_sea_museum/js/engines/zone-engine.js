@@ -1239,15 +1239,19 @@ export class ZoneEngine {
     const flukeA = anim.fluke || 0;
     const finA = anim.fin || 0;
 
+    // Top-lit blue-gray body (shared by the flukes so the tail matches the tail stock)
+    const bodyGrad = ctx.createLinearGradient(0, -s * 1.1, 0, s * 1.8);
+    bodyGrad.addColorStop(0, "#9ab6c6");
+    bodyGrad.addColorStop(0.3, "#6a8ca4");
+    bodyGrad.addColorStop(0.58, "#4a6c86");
+    bodyGrad.addColorStop(0.85, "#2f4b63");
+    bodyGrad.addColorStop(1, "#1d3247");
+
     // Horizontal flukes seen almost edge-on (drawn first so the tail stock overlaps the joint)
     ctx.save();
     ctx.translate(-s * 4.85, 0);
     ctx.rotate(flukeA);
-    const flukeGrad = ctx.createLinearGradient(0, -s * 0.9, 0, s * 0.6);
-    flukeGrad.addColorStop(0, "#7896ab");
-    flukeGrad.addColorStop(0.5, "#4a6a82");
-    flukeGrad.addColorStop(1, "#263f55");
-    ctx.fillStyle = flukeGrad;
+    ctx.fillStyle = bodyGrad;
     ctx.beginPath();
     ctx.moveTo(s * 0.2, -s * 0.13);
     ctx.quadraticCurveTo(-s * 0.55, -s * 0.2, -s * 1.15, -s * 0.6);
@@ -1259,21 +1263,23 @@ export class ZoneEngine {
     ctx.quadraticCurveTo(-s * 0.25, s * 0.12, s * 0.2, s * 0.13);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = "rgba(20, 35, 50, 0.3)";
+    ctx.save();
+    ctx.clip();
+    ctx.globalAlpha = 0.3;
+    ctx.fillStyle = "#dceaf2";
+    for (let i = 0; i < 8; i += 1) {
+      ctx.beginPath();
+      ctx.arc(-s * (0.3 + i * 0.18), s * (-0.5 + ((i * 37) % 9) * 0.1), s * 0.022, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.strokeStyle = "rgba(20, 35, 50, 0.22)";
     ctx.lineWidth = Math.max(0.7, s * 0.03);
     ctx.beginPath();
     ctx.moveTo(-s * 1.38, -s * 0.06);
     ctx.lineTo(-s * 1.46, s * 0.04);
     ctx.stroke();
     ctx.restore();
-
-    // Top-lit blue-gray body
-    const bodyGrad = ctx.createLinearGradient(0, -s * 1.1, 0, s * 1.8);
-    bodyGrad.addColorStop(0, "#9ab6c6");
-    bodyGrad.addColorStop(0.3, "#6a8ca4");
-    bodyGrad.addColorStop(0.58, "#4a6c86");
-    bodyGrad.addColorStop(0.85, "#2f4b63");
-    bodyGrad.addColorStop(1, "#1d3247");
 
     const body = new Path2D();
     body.moveTo(s * 5.3, s * 0.02);
@@ -1415,7 +1421,7 @@ export class ZoneEngine {
     ctx.stroke();
 
     // Tiny falcate dorsal fin far aft
-    ctx.fillStyle = "#4a6c86";
+    ctx.fillStyle = bodyGrad;
     ctx.beginPath();
     ctx.moveTo(-s * 2.35, -s * 0.78);
     ctx.quadraticCurveTo(-s * 2.75, -s * 0.9, -s * 3.1, -s * 1.08);
