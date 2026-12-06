@@ -360,31 +360,36 @@ export class ZoneEngine {
   }
 
   /**
-   * Size + tone for a new whale. If one is already on screen, the newcomer is
-   * 60–80% smaller when the first is large, or 60–80% larger when the first is small.
-   * tone 0 = bright (small), 1 = dark (large).
+   * Size + tone for a new whale. With one already on screen, the smaller is
+   * 70–90% smaller than the larger (remaining size 10–30%).
+   * tone 0 = brighter (small), 1 = darker (large).
    */
   _pickWhaleScaleAndTone() {
     const { min, max, mid } = this._whaleScaleBand();
     const whales = this.megas.filter((m) => m.kind === "whale");
     if (!whales.length) {
       const scale = min + Math.random() * (max - min);
-      return { scale, tone: clamp((scale - min) / (max - min || 1), 0, 1) };
+      // Keep solo whales in a moderate band (avoid neon-bright smalls)
+      const n = clamp((scale - min) / (max - min || 1), 0, 1);
+      return { scale, tone: 0.3 + n * 0.55 };
     }
     const first = whales[0];
-    const firstIsLarge = first.scale >= mid;
-    let scale;
-    if (firstIsLarge) {
-      scale = first.scale * (0.6 + Math.random() * 0.2);
+    // remain 0.10–0.30 → small is 70–90% smaller than large
+    const remain = 0.1 + Math.random() * 0.2;
+    if (first.scale >= mid) {
+      // First is large → newcomer is the small one
       first.tone = 0.85;
-      return { scale: clamp(scale, min * 0.55, max * 1.1), tone: 0.12 };
+      return { scale: Math.max(min * 0.12, first.scale * remain), tone: 0.32 };
     }
-    scale = first.scale * (1.6 + Math.random() * 0.2);
-    first.tone = 0.12;
-    return { scale: clamp(scale, min * 0.9, max * 1.85), tone: 0.88 };
+    // First is small → newcomer is large; keep first at remain × large
+    let large = first.scale / remain;
+    large = Math.min(large, max * 2.4);
+    first.scale = large * remain;
+    first.tone = 0.32;
+    return { scale: large, tone: 0.88 };
   }
 
-  /** Shift a #rrggbb toward bright cyan (tone→0) or deep slate (tone→1). */
+  /** Shift a #rrggbb slightly lighter (tone→0) or deeper slate (tone→1). */
   _whaleToneHex(hex, tone) {
     const n = parseInt(hex.slice(1), 16);
     let r = (n >> 16) & 255;
@@ -393,9 +398,9 @@ export class ZoneEngine {
     const t = clamp(tone, 0, 1);
     if (t < 0.5) {
       const k = (0.5 - t) * 2;
-      r = Math.round(r + (170 - r) * k * 0.45);
-      g = Math.round(g + (230 - g) * k * 0.55);
-      b = Math.round(b + (245 - b) * k * 0.4);
+      r = Math.round(r + (155 - r) * k * 0.18);
+      g = Math.round(g + (205 - g) * k * 0.22);
+      b = Math.round(b + (220 - b) * k * 0.16);
     } else {
       const k = (t - 0.5) * 2;
       r = Math.round(r * (1 - k * 0.5));
@@ -1396,7 +1401,7 @@ export class ZoneEngine {
     ctx.clip(body);
 
     // Mottled, weathered skin
-    ctx.globalAlpha = 0.09 + (1 - tone) * 0.06;
+    ctx.globalAlpha = 0.09 + (1 - tone) * 0.03;
     ctx.fillStyle = c("#c5d8e4");
     for (let i = 0; i < 22; i += 1) {
       const px = s * (4.0 - i * 0.36);
@@ -1405,7 +1410,7 @@ export class ZoneEngine {
       ctx.ellipse(px, py, s * (0.16 + (i % 4) * 0.06), s * (0.06 + (i % 3) * 0.025), -0.1, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.globalAlpha = 0.22 + (1 - tone) * 0.18;
+    ctx.globalAlpha = 0.22 + (1 - tone) * 0.08;
     ctx.fillStyle = c("#dceaf2");
     for (let i = 0; i < 34; i += 1) {
       const px = s * (4.3 - i * 0.24);
