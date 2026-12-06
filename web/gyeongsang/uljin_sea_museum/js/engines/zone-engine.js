@@ -1268,7 +1268,7 @@ export class ZoneEngine {
     ctx.restore();
 
     // Top-lit blue-gray body
-    const bodyGrad = ctx.createLinearGradient(0, -s * 1.1, 0, s * 1.3);
+    const bodyGrad = ctx.createLinearGradient(0, -s * 1.1, 0, s * 1.8);
     bodyGrad.addColorStop(0, "#9ab6c6");
     bodyGrad.addColorStop(0.3, "#6a8ca4");
     bodyGrad.addColorStop(0.58, "#4a6c86");
@@ -1287,8 +1287,8 @@ export class ZoneEngine {
     body.lineTo(-s * 4.95, s * 0.13);
     body.bezierCurveTo(-s * 4.6, s * 0.17, -s * 4.1, s * 0.27, -s * 3.4, s * 0.45);
     // Belly → pleated throat, deepest under the flipper
-    body.bezierCurveTo(-s * 2.2, s * 0.8, -s * 0.6, s * 1.14, s * 1.0, s * 1.3);
-    body.bezierCurveTo(s * 2.5, s * 1.42, s * 3.85, s * 1.05, s * 4.7, s * 0.56);
+    body.bezierCurveTo(-s * 2.4, s * 1.0, -s * 0.8, s * 1.55, s * 1.0, s * 1.72);
+    body.bezierCurveTo(s * 2.6, s * 1.86, s * 3.95, s * 1.25, s * 4.7, s * 0.6);
     // Lower jaw tip
     body.bezierCurveTo(s * 5.15, s * 0.32, s * 5.38, s * 0.16, s * 5.3, s * 0.02);
     body.closePath();
@@ -1328,19 +1328,19 @@ export class ZoneEngine {
     ctx.globalAlpha = 1;
 
     // Belly shadow for volume
-    const shade = ctx.createLinearGradient(0, s * 0.2, 0, s * 1.45);
+    const shade = ctx.createLinearGradient(0, s * 0.3, 0, s * 1.9);
     shade.addColorStop(0, "rgba(10, 22, 34, 0)");
-    shade.addColorStop(1, "rgba(10, 22, 34, 0.35)");
+    shade.addColorStop(1, "rgba(10, 22, 34, 0.38)");
     ctx.fillStyle = shade;
-    ctx.fillRect(-s * 5, s * 0.2, s * 10.5, s * 1.3);
+    ctx.fillRect(-s * 5, s * 0.3, s * 10.5, s * 1.7);
 
     // Ventral grooves (throat pleats) — from chin back to the navel
     ctx.beginPath();
     ctx.moveTo(s * 5.2, s * 0.12);
     ctx.quadraticCurveTo(s * 3.8, s * 0.38, s * 2.45, s * 0.3);
     ctx.bezierCurveTo(s * 1.4, s * 0.34, s * 0.2, s * 0.52, -s * 0.6, s * 0.82);
-    ctx.lineTo(-s * 0.6, s * 1.4);
-    ctx.lineTo(s * 5.5, s * 1.4);
+    ctx.lineTo(-s * 0.6, s * 2.0);
+    ctx.lineTo(s * 5.5, s * 2.0);
     ctx.closePath();
     ctx.clip();
     ctx.lineCap = "round";
@@ -1355,11 +1355,11 @@ export class ZoneEngine {
     for (let i = 0; i < 13; i += 1) {
       const t = i / 12;
       ctx.beginPath();
-      ctx.moveTo(s * (5.15 - t * 0.3), s * (0.16 + t * 0.3));
+      ctx.moveTo(s * (5.15 - t * 0.35), s * (0.16 + t * 0.38));
       ctx.bezierCurveTo(
-        s * 3.8, s * (0.42 + t * 0.64),
-        s * 2.0, s * (0.5 + t * 0.8),
-        -s * 0.6, s * (0.84 + t * 0.4)
+        s * 3.8, s * (0.42 + t * 0.9),
+        s * 2.0, s * (0.5 + t * 1.25),
+        -s * 0.6, s * (0.84 + t * 0.75)
       );
       ctx.stroke();
     }
@@ -1368,11 +1368,11 @@ export class ZoneEngine {
     for (let i = 0; i < 12; i += 1) {
       const t = (i + 0.5) / 12;
       ctx.beginPath();
-      ctx.moveTo(s * (5.15 - t * 0.3), s * (0.16 + t * 0.3));
+      ctx.moveTo(s * (5.15 - t * 0.35), s * (0.16 + t * 0.38));
       ctx.bezierCurveTo(
-        s * 3.8, s * (0.42 + t * 0.64),
-        s * 2.0, s * (0.5 + t * 0.8),
-        -s * 0.6, s * (0.84 + t * 0.4)
+        s * 3.8, s * (0.42 + t * 0.9),
+        s * 2.0, s * (0.5 + t * 1.25),
+        -s * 0.6, s * (0.84 + t * 0.75)
       );
       ctx.stroke();
     }
@@ -1426,7 +1426,7 @@ export class ZoneEngine {
 
     // Slim pectoral flipper (beats lightly while swimming)
     ctx.save();
-    ctx.translate(s * 1.35, s * 0.72);
+    ctx.translate(s * 1.35, s * 0.85);
     ctx.rotate(finA);
     const finGrad = ctx.createLinearGradient(0, 0, -s * 1.6, s * 1.3);
     finGrad.addColorStop(0, "#6a8ca4");
