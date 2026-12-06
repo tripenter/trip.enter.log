@@ -426,7 +426,7 @@ export class ZoneEngine {
 
     const { scale, tone } = this._pickWhaleScaleAndTone();
     const margin = scale * 7.5;
-    const speed = this.reducedMotion ? 48 + Math.random() * 20 : 70 + Math.random() * 40;
+    let speed = this.reducedMotion ? 48 + Math.random() * 20 : 70 + Math.random() * 40;
     // Random heading through the tap: L↔R plus diagonal up/down (avoid near-vertical)
     const maxTilt = this.reducedMotion ? 0.4 : 0.85;
     const towardRight = Math.random() < 0.5;
@@ -434,32 +434,48 @@ export class ZoneEngine {
     const angle = (towardRight ? 0 : Math.PI) + tilt;
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
-    // Place spawn so the snout enters the viewport in 0.5–1.5s
+    // Enter from fully off-screen; snout crosses the edge in 0.5–1.5s
     const appearDelay = 0.5 + Math.random() * 1.0;
     const tipLen = scale * 5.6;
-    const tipInside = (cx, cy) => {
-      const tx = cx + cos * tipLen;
-      const ty = cy + sin * tipLen;
-      return tx >= 0 && tx <= this.w && ty >= 0 && ty <= this.h;
-    };
-    let entryDist = 0;
-    const maxProbe = Math.hypot(this.w, this.h) + margin * 2;
-    for (let d = 0; d < maxProbe; d += 4) {
-      if (!tipInside(x - cos * d, y - sin * d)) {
-        entryDist = d;
-        break;
+    const tailLen = scale * 7.2;
+    const halfH = scale * 1.95;
+    const inView = (px, py) =>
+      px >= 0 && px <= this.w && py >= 0 && py <= this.h;
+    const tipInside = (cx, cy) =>
+      inView(cx + cos * tipLen, cy + sin * tipLen);
+    // Whole silhouette must start outside (not clipped on an edge)
+    const fullyOutside = (cx, cy) => {
+      for (const along of [tipLen, tipLen * 0.45, 0, -tailLen * 0.45, -tailLen]) {
+        for (const side of [-halfH, 0, halfH]) {
+          const px = cx + cos * along - sin * side;
+          const py = cy + sin * along + cos * side;
+          if (inView(px, py)) return false;
+        }
       }
-      entryDist = d;
+      return true;
+    };
+    const maxProbe = Math.hypot(this.w, this.h) + margin * 3;
+    let tipEntryDist = 0;
+    for (let d = 0; d < maxProbe; d += 4) {
+      tipEntryDist = d;
+      if (!tipInside(x - cos * d, y - sin * d)) break;
     }
-    let dist = entryDist + speed * appearDelay;
-    let startX = x - cos * dist;
-    let startY = y - sin * dist;
-    // Guarantee the snout starts off-screen (edge-case angles near a border)
-    while (tipInside(startX, startY) && dist < maxProbe) {
-      dist += 4;
-      startX = x - cos * dist;
-      startY = y - sin * dist;
+    let clearDist = tipEntryDist;
+    for (let d = tipEntryDist; d < maxProbe; d += 4) {
+      clearDist = d;
+      if (fullyOutside(x - cos * d, y - sin * d)) break;
     }
+    let dist = tipEntryDist + speed * appearDelay;
+    if (dist < clearDist) {
+      // Start further out so the body is fully off-screen; speed up to keep timing
+      dist = clearDist;
+      speed = Math.min(
+        (dist - tipEntryDist) / Math.max(appearDelay, 0.5),
+        this.reducedMotion ? 140 : 260
+      );
+    }
+    const startX = x - cos * dist;
+    const startY = y - sin * dist;
 
     this.megas.push({
       kind: "whale",
