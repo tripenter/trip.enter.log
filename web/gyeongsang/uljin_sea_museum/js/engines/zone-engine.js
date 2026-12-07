@@ -437,8 +437,8 @@ export class ZoneEngine {
     // Enter from fully off-screen; snout crosses the edge in 0.5–1.5s
     const appearDelay = 0.5 + Math.random() * 1.0;
     const tipLen = scale * 5.6;
-    const tailLen = scale * 7.2;
-    const halfH = scale * 1.95;
+    const tailLen = scale * 6.7;
+    const halfH = scale * 2.7;
     const inView = (px, py) =>
       px >= 0 && px <= this.w && py >= 0 && py <= this.h;
     const tipInside = (cx, cy) =>
@@ -985,19 +985,19 @@ export class ZoneEngine {
       m.baseY += vy * dt * motion * surge;
       const amp =
         m.scale *
-        (m.kind === "whale" ? (this.reducedMotion ? 0.12 : 0.26) : 0.22);
+        (m.kind === "whale" ? (this.reducedMotion ? 0.05 : 0.1) : 0.22);
       const bob = Math.sin(m.phase) * amp;
       m.x = m.baseX + (-vy / spd) * bob;
       m.y = m.baseY + (vx / spd) * bob;
       // Face the path direction (not the bob); tiny pitch is a swim nod only
       m.faceX = vx;
       m.faceY = vy;
-      m.pitch = Math.cos(m.phase) * 0.04;
+      m.pitch = Math.cos(m.phase) * (m.kind === "whale" ? 0.016 : 0.04);
       m.fluke = Math.sin(m.phase) * (this.reducedMotion ? 0.12 : 0.28);
       m.fin = Math.sin(m.phase * 0.9 + 0.5) * (m.kind === "whale" ? 0.14 : 0.22);
       m.life -= dt;
       if (m.kind === "whale") {
-        // Local +x is the head (~5.4s); the fluke reaches ~-6.7s.
+        // Local +x is the head (~5.4s); the fluke reaches ~-6.4s.
         // Spawn starts off-screen — only despawn after entering, then clearing any edge.
         const pad = m.scale * 7.5;
         const onScreen =
@@ -1321,7 +1321,16 @@ export class ZoneEngine {
   }
 
   _drawMegas(ctx) {
-    for (const m of this.megas) {
+    // Larger whales paint first so a smaller one stays in front when they overlap.
+    const drawOrder = this.megas
+      .map((m, i) => ({ m, i }))
+      .sort((a, b) => {
+        if (a.m.kind === "whale" && b.m.kind === "whale") {
+          return b.m.scale - a.m.scale || a.i - b.i;
+        }
+        return a.i - b.i;
+      });
+    for (const { m } of drawOrder) {
       if (m.alpha < 0.02) continue;
       ctx.save();
       ctx.globalAlpha = m.alpha;
@@ -1365,8 +1374,8 @@ export class ZoneEngine {
 
   /**
    * Blue-whale side profile (연출) — slender tapering body, flat U-shaped rostrum,
-   * deep pleated throat, slim flipper, tiny falcate dorsal far aft, horizontal flukes.
-   * Local +x = head direction; spans about +5.4s (snout) to -6.7s (fluke tips).
+   * deep pleated throat, slim flipper, tiny falcate dorsal far aft, continuous twin flukes with a deep V-notch.
+   * Local +x = head direction; spans about +5.4s (snout) to -6.4s (fluke tips).
    * Fluke/fin angles animate the swim stroke.
    */
   _drawWhale(ctx, s, anim = {}) {
@@ -1384,18 +1393,17 @@ export class ZoneEngine {
     bodyGrad.addColorStop(0.85, c("#2f4b63"));
     bodyGrad.addColorStop(1, c("#1d3247"));
 
-    // Body, tail stock and flukes are one outline. Points behind BEND_X0 rotate
-    // progressively about it, so the stroke bends the tail instead of hinging a separate fluke.
+    // Body, peduncle and flukes are one outline. Points behind BEND_X0 pitch
+    // together (common Δy) so the twin lobes stay symmetric through the stroke.
     const BEND_X0 = -3.3;
     const BEND_LEN = 3.45;
     const bend = (x, y) => {
       const t = clamp((BEND_X0 - x) / BEND_LEN, 0, 1);
       if (t <= 0) return [s * x, s * y];
-      const a = flukeA * 0.6 * Math.pow(t, 1.4);
-      const dx = x - BEND_X0;
-      const c = Math.cos(a);
-      const sn = Math.sin(a);
-      return [s * (BEND_X0 + dx * c - y * sn), s * (dx * sn + y * c)];
+      const w = Math.pow(t, 1.35);
+      const pitch = flukeA * 1.15 * w;
+      const pull = flukeA * 0.22 * w; // slight aft foreshortening while pitching
+      return [s * (x + pull), s * (y + pitch)];
     };
     const body = new Path2D();
     const moveTo = (x, y) => body.moveTo(...bend(x, y));
@@ -1409,19 +1417,21 @@ export class ZoneEngine {
     // Long, low back
     curveTo(2.2, -1.02, 0.6, -1.08, -0.9, -0.98);
     curveTo(-2.2, -0.86, -3.2, -0.6, -4.0, -0.34);
-    // Tail stock narrows, then flares straight into the upper fluke lobe
-    curveTo(-4.45, -0.21, -4.8, -0.15, -5.1, -0.16);
-    curveTo(-5.55, -0.2, -6.15, -0.55, -6.75, -0.86);
-    // Trailing edge back to the median notch
-    curveTo(-6.6, -0.62, -6.38, -0.3, -6.22, -0.05);
-    lineTo(-6.3, 0.05);
-    // Lower lobe (foreshortened)
-    curveTo(-6.4, 0.22, -6.5, 0.38, -6.62, 0.52);
-    curveTo(-6.05, 0.42, -5.5, 0.2, -5.1, 0.16);
-    curveTo(-4.75, 0.15, -4.15, 0.27, -3.4, 0.45);
-    // Belly → pleated throat, deepest under the flipper
-    curveTo(-2.4, 1.0, -0.8, 1.55, 1.0, 1.72);
-    curveTo(2.6, 1.86, 3.95, 1.25, 4.7, 0.6);
+    // Peduncle → twin fluke: shorter aft, wider lobe spread (y-mirrored).
+    curveTo(-4.45, -0.21, -4.8, -0.15, -5.1, -0.18);
+    // Upper leading → tip (-6.35, -1.22)
+    curveTo(-5.4, -0.62, -5.9, -1.05, -6.35, -1.22);
+    // Sharp tip → trailing → V
+    curveTo(-6.42, -1.02, -6.3, -0.45, -6.05, -0.14);
+    curveTo(-5.9, 0.0, -5.78, 0.06, -5.7, 0.0);
+    // Lower = mirror of upper
+    curveTo(-5.78, -0.06, -5.9, 0.0, -6.05, 0.14);
+    curveTo(-6.3, 0.45, -6.42, 1.02, -6.35, 1.22);
+    curveTo(-5.9, 1.05, -5.4, 0.62, -5.1, 0.18);
+    curveTo(-4.65, 0.18, -4.1, 0.3, -3.4, 0.45);
+    // Belly → pleated throat. Front belly (chest through throat) is 20% deeper.
+    curveTo(-2.4, 1.0, -0.8, 1.875, 1.0, 2.064);
+    curveTo(2.6, 2.232, 3.95, 1.5, 4.7, 0.72);
     // Lower jaw tip
     curveTo(5.15, 0.32, 5.38, 0.16, 5.3, 0.02);
     body.closePath();
@@ -1465,7 +1475,7 @@ export class ZoneEngine {
     shade.addColorStop(0, "rgba(10, 22, 34, 0)");
     shade.addColorStop(1, `rgba(10, 22, 34, ${0.22 + tone * 0.28})`);
     ctx.fillStyle = shade;
-    ctx.fillRect(-s * 5, s * 0.3, s * 10.5, s * 1.7);
+    ctx.fillRect(-s * 5, s * 0.3, s * 10.5, s * 1.95);
 
     // Ventral grooves (throat pleats) — from chin back to the navel
     ctx.beginPath();
