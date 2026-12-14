@@ -13,6 +13,11 @@
     return withSlash.replace(/\/+$/, "");
   }
 
+  function isLocalHost(host) {
+    const h = String(host || "").toLowerCase();
+    return h === "127.0.0.1" || h === "localhost" || h === "::1";
+  }
+
   function detectBase() {
     if (typeof window.__TRIP_ENTER_BASE__ === "string") {
       return normalize(window.__TRIP_ENTER_BASE__);
@@ -20,8 +25,9 @@
     const path = window.location.pathname || "";
     if (path === PROD_BASE || path.startsWith(`${PROD_BASE}/`)) return PROD_BASE;
     const host = (window.location.hostname || "").toLowerCase();
-    if (host === "pm6.co.kr") return PROD_BASE;
-    return "";
+    // 로컬 개발(:8888)만 루트, 그 외(pm6 등)는 항상 /trip
+    if (isLocalHost(host)) return "";
+    return PROD_BASE;
   }
 
   function path(input) {

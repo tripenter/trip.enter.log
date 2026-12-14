@@ -21,8 +21,13 @@
     if (window.TripEnterBase && typeof window.TripEnterBase.path === "function") {
       return window.TripEnterBase.path(path);
     }
+    // site-base.js 미로드 시에도 운영은 /trip 유지 (로컬만 루트)
+    const host = (window.location.hostname || "").toLowerCase();
+    const local = host === "127.0.0.1" || host === "localhost" || host === "::1";
+    const base = local ? "" : "/trip";
     const cleaned = String(path || "").replace(/^\/+/, "");
-    return cleaned ? `/${cleaned}` : "/";
+    if (!cleaned) return base ? `${base}/` : "/";
+    return `${base}/${cleaned}`.replace(/\/{2,}/g, "/");
   }
 
   function menuHref(folder) {

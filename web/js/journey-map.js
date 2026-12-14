@@ -428,10 +428,14 @@
   async function ensureLoggedIn() {
     const auth = await fetch("/rest/auth/me", { credentials: "same-origin" }).then((r) => r.json());
     if (!auth || !auth.logged_in) {
-      window.location.href =
-        window.TripEnterBase && typeof window.TripEnterBase.path === "function"
-          ? window.TripEnterBase.path("index.html")
-          : "/index.html";
+      window.location.href = (() => {
+        if (window.TripEnterBase && typeof window.TripEnterBase.path === "function") {
+          return window.TripEnterBase.path("index.html");
+        }
+        const host = (window.location.hostname || "").toLowerCase();
+        const local = host === "127.0.0.1" || host === "localhost" || host === "::1";
+        return local ? "/index.html" : "/trip/index.html";
+      })();
       return false;
     }
     return true;
@@ -587,10 +591,14 @@
         credentials: "same-origin",
       });
       if (res.status === 401) {
-        window.location.href =
-        window.TripEnterBase && typeof window.TripEnterBase.path === "function"
-          ? window.TripEnterBase.path("index.html")
-          : "/index.html";
+        window.location.href = (() => {
+        if (window.TripEnterBase && typeof window.TripEnterBase.path === "function") {
+          return window.TripEnterBase.path("index.html");
+        }
+        const host = (window.location.hostname || "").toLowerCase();
+        const local = host === "127.0.0.1" || host === "localhost" || host === "::1";
+        return local ? "/index.html" : "/trip/index.html";
+      })();
         return;
       }
       if (!res.ok) throw new Error(`delete ${res.status}`);
@@ -657,10 +665,14 @@
       if (res.status === 401) {
         if (status) status.textContent = "로그인이 만료되었습니다. 다시 로그인해 주세요.";
         setTimeout(() => {
-          window.location.href =
-        window.TripEnterBase && typeof window.TripEnterBase.path === "function"
-          ? window.TripEnterBase.path("index.html")
-          : "/index.html";
+          window.location.href = (() => {
+        if (window.TripEnterBase && typeof window.TripEnterBase.path === "function") {
+          return window.TripEnterBase.path("index.html");
+        }
+        const host = (window.location.hostname || "").toLowerCase();
+        const local = host === "127.0.0.1" || host === "localhost" || host === "::1";
+        return local ? "/index.html" : "/trip/index.html";
+      })();
         }, 800);
         return;
       }
@@ -709,10 +721,14 @@
   async function loadMyDiaries() {
     const res = await fetch("/rest/diary/mine", { credentials: "same-origin" });
     if (res.status === 401) {
-      window.location.href =
-        window.TripEnterBase && typeof window.TripEnterBase.path === "function"
-          ? window.TripEnterBase.path("index.html")
-          : "/index.html";
+      window.location.href = (() => {
+        if (window.TripEnterBase && typeof window.TripEnterBase.path === "function") {
+          return window.TripEnterBase.path("index.html");
+        }
+        const host = (window.location.hostname || "").toLowerCase();
+        const local = host === "127.0.0.1" || host === "localhost" || host === "::1";
+        return local ? "/index.html" : "/trip/index.html";
+      })();
       return [];
     }
     if (!res.ok) throw new Error(`mine ${res.status}`);
@@ -761,10 +777,14 @@
     const meRes = await fetch("/rest/auth/me", { credentials: "same-origin" });
     const me = meRes.ok ? await meRes.json() : null;
     if (!me || !me.logged_in || !me.account_id) {
-      window.location.href =
-        window.TripEnterBase && typeof window.TripEnterBase.path === "function"
-          ? window.TripEnterBase.path("index.html")
-          : "/index.html";
+      window.location.href = (() => {
+        if (window.TripEnterBase && typeof window.TripEnterBase.path === "function") {
+          return window.TripEnterBase.path("index.html");
+        }
+        const host = (window.location.hostname || "").toLowerCase();
+        const local = host === "127.0.0.1" || host === "localhost" || host === "::1";
+        return local ? "/index.html" : "/trip/index.html";
+      })();
       return;
     }
     const title = document.querySelector("[data-journey-title]");
