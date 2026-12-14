@@ -389,15 +389,69 @@ body {
   flex-direction: column;
   min-width: 9.5rem;
   min-height: 8.5rem;
+  max-height: min(70vh, 28rem);
   padding: 0.4rem;
   border: 1px solid rgba(26, 43, 51, 0.1);
   border-radius: 10px;
   background: #fff;
   box-shadow: 0 12px 28px rgba(26, 43, 51, 0.14);
+  overflow: auto;
 }
 
 .nav-user-menu[hidden] {
   display: none !important;
+}
+
+.nav-user-menu-regions {
+  display: none;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-top: 0.35rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid rgba(26, 43, 51, 0.08);
+}
+
+.nav-user-menu-regions[hidden] {
+  display: none !important;
+}
+
+.nav-user-menu-regions .nav-drawer-item + .nav-drawer-item {
+  border-top: 0;
+  margin-top: 0.1rem;
+}
+
+.nav-user-menu-regions .nav-drawer-parent {
+  min-height: 2.1rem;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.8rem;
+}
+
+.nav-user-menu-regions .nav-drawer-children {
+  padding: 0.15rem 0 0.25rem 0.55rem;
+}
+
+.nav-user-menu-regions .nav-drawer-link {
+  padding: 0.4rem 0.55rem;
+  font-size: 0.78rem;
+}
+
+.nav-user-menu-journey {
+  display: block;
+  width: 100%;
+  min-height: 2.1rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.nav-user-menu-journey:hover,
+.nav-user-menu-journey:focus-visible {
+  background: rgba(26, 43, 51, 0.06);
+  outline: none;
 }
 
 .nav-user-menu-spacer {
@@ -804,8 +858,49 @@ body.is-nav-locked {
   overflow: hidden;
 }
 
-/* 좁은 폭 또는 세로형(가로 < 세로): 지역 메뉴 → 삼선 펼침 */
-@media (max-width: 768px), (max-aspect-ratio: 1/1) {
+/* 세로형(가로 ≤ 세로): 상단 지역 링크 숨김 — 로그인 시 계정 메뉴로 이동 */
+@media (max-aspect-ratio: 1/1) {
+  .nav-panel-inner {
+    grid-template-columns: 1fr;
+  }
+
+  .nav-link-desktop {
+    display: none;
+  }
+
+  .nav-dynamic {
+    flex: 0;
+  }
+
+  .nav-end {
+    gap: 0.4rem;
+  }
+
+  /* 로그인 상태: 별도 삼선 대신 프로필(계정) 메뉴 아래 표시 */
+  body.is-logged-in .nav-toggle {
+    display: none !important;
+  }
+
+  body.is-logged-in .nav-drawer {
+    display: none !important;
+  }
+
+  body.is-logged-in .nav-user-menu {
+    min-width: min(18rem, 78vw);
+  }
+
+  body.is-logged-in .nav-user-menu-regions:not([hidden]) {
+    display: flex;
+  }
+
+  /* 비로그인: 세로형에서도 지역 메뉴 접근용 삼선 유지 */
+  body:not(.is-logged-in) .nav-toggle {
+    display: inline-flex;
+  }
+}
+
+/* 가로형 + 좁은 폭: 기존처럼 삼선 드로어 유지 */
+@media (max-width: 768px) and (min-aspect-ratio: 1/1) {
   .nav-panel-inner {
     grid-template-columns: 1fr;
   }
@@ -822,14 +917,22 @@ body.is-nav-locked {
     flex: 0;
   }
 
-  /* 인사 문구 오른쪽에 삼선이 오도록 끝쪽 정렬 유지 */
   .nav-end {
     gap: 0.4rem;
   }
+
+  .nav-user-menu-regions {
+    display: none !important;
+  }
 }
 
+/* 가로형 + 넓은 폭: 데스크톱 메뉴, 드로어·계정 내 지역 숨김 */
 @media (min-width: 769px) and (min-aspect-ratio: 1/1) {
   .nav-drawer {
+    display: none !important;
+  }
+
+  .nav-user-menu-regions {
     display: none !important;
   }
 }

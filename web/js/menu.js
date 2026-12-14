@@ -1,7 +1,12 @@
 (() => {
   const MENU_API = "/rest/get/menu";
-  // 좁은 폭 또는 세로형(가로 < 세로): 지역 메뉴를 삼선 펼침 메뉴로
+  // 좁은 폭 또는 세로형: 기존 삼선 드로어(가로형 좁은 화면 유지용)
   const MQ_COMPACT = window.matchMedia("(max-width: 768px), (max-aspect-ratio: 1/1)");
+  // 세로형만(가로 < 세로): 지역·여정 메뉴를 계정(프로필) 메뉴 아래로
+  const MQ_PORTRAIT = window.matchMedia("(max-aspect-ratio: 1/1)");
+  /** @type {Array<any>} */
+  let cachedMenus = [];
+  let cachedNickname = null;
 
   function escapeHtml(value) {
     return String(value)
@@ -78,12 +83,12 @@
     return `<a class="nav-drawer-link" href="${href}"><span class="nav-drawer-place">${place}</span>${subtitleHtml}</a>`;
   }
 
-  function renderMobileParent(menu, index) {
+  function renderAccordionParent(menu, index, idPrefix, toggleAttr) {
     const children = Array.isArray(menu.children) ? menu.children : [];
     const title = escapeHtml(menu.title || "");
     const topHref = menuHref(menu.folder);
     const count = children.length;
-    const id = `nav-drawer-section-${index}`;
+    const id = `${idPrefix}-${index}`;
     const titleWithCount = `
       <span class="nav-drawer-title">
         <span>${title}</span>
@@ -106,7 +111,7 @@
           class="nav-drawer-parent is-toggle"
           aria-expanded="false"
           aria-controls="${id}"
-          data-drawer-toggle
+          ${toggleAttr}
         >
           ${titleWithCount}
           <span class="nav-drawer-chevron" aria-hidden="true"></span>
@@ -116,6 +121,14 @@
         </div>
       </div>
     `;
+  }
+
+  function renderMobileParent(menu, index) {
+    return renderAccordionParent(menu, index, "nav-drawer-section", "data-drawer-toggle");
+  }
+
+  function renderUserMenuParent(menu, index) {
+    return renderAccordionParent(menu, index, "nav-user-section", "data-user-menu-toggle");
   }
 
   function bindNavKeyboard(root) {
@@ -187,12 +200,51 @@
       </button>
       <div class="nav-user-menu" id="nav-user-menu" data-nav-user-menu role="menu" hidden>
         <button type="button" class="nav-user-menu-item" data-nav-profile role="menuitem">프로필 수정</button>
+        <div class="nav-user-menu-regions" data-nav-user-regions hidden></div>
         <div class="nav-user-menu-spacer" aria-hidden="true"></div>
         <button type="button" class="nav-user-logout" data-nav-logout role="menuitem">로그아웃</button>
       </div>
     `;
     end.appendChild(wrap);
+
+    wrap.addEventListener("click", (event) => {
+      const btn = event.target.closest("[data-user-menu-toggle]");
+      if (!btn || !wrap.contains(btn)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const panelId = btn.getAttribute("aria-controls");
+      const panel = panelId ? wrap.querySelector(`#${panelId}`) : null;
+      if (!panel) return;
+      const next = btn.getAttribute("aria-expanded") !== "true";
+      btn.setAttribute("aria-expanded", next ? "true" : "false");
+      panel.hidden = !next;
+    });
+
     return wrap;
+  }
+
+  function syncUserMenuRegions(menus, nickname) {
+    const regions = document.querySelector("[data-nav-user-regions]");
+    if (!regions) return;
+
+    const list = Array.isArray(menus) ? menus : [];
+    const parts = list.map(renderUserMenuParent);
+    if (nickname) {
+      parts.push(
+        `<a class="nav-user-menu-journey" href="/journey/" data-nav-journey-user role="menuitem">${escapeHtml(
+          `${nickname}님의 여정`
+        )}</a>`
+      );
+    }
+
+    if (!parts.length) {
+      regions.innerHTML = "";
+      regions.hidden = true;
+      return;
+    }
+
+    regions.innerHTML = parts.join("");
+    regions.hidden = false;
   }
 
   function loadDaumPostcode() {
@@ -425,31 +477,50 @@
     if (!menu || !toggle) return;
     menu.hidden = !open;
     toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    if (!open) {
+      menu.querySelectorAll("[data-user-menu-toggle]").forEach((btn) => {
+        btn.setAttribute("aria-expanded", "false");
+        const panel = menu.querySelector(`#${btn.getAttribute("aria-controls")}`);
+        if (panel) panel.hidden = true;
+      });
+    }
   }
 
   function syncJourneyNav(nickname) {
     const mount = document.querySelector("[data-dynamic-menu]");
     const drawer = document.querySelector("[data-nav-drawer] .nav-drawer-inner");
     document.querySelectorAll("[data-nav-journey]").forEach((el) => el.remove());
-    if (!nickname) return;
+    cachedNickname = nickname || null;
 
-    const label = `${nickname}님의 여정`;
-    if (mount) {
-      const link = document.createElement("a");
-      link.className = "nav-journey nav-link-desktop";
-      link.href = "/journey/";
-      link.setAttribute("data-nav-journey", "");
-      link.textContent = label;
-      mount.appendChild(link);
+    if (nickname) {
+      const label = `${nickname}님의 여정`;
+      if (mount) {
+        const link = document.createElement("a");
+        link.className = "nav-journey nav-link-desktop";
+        link.href = "/journey/";
+        link.setAttribute("data-nav-journey", "");
+        link.textContent = label;
+        mount.appendChild(link);
+      }
+      if (drawer) {
+        const link = document.createElement("a");
+        link.className = "nav-journey";
+        link.href = "/journey/";
+        link.setAttribute("data-nav-journey", "");
+        link.textContent = label;
+        drawer.appendChild(link);
+      }
     }
-    if (drawer) {
-      const link = document.createElement("a");
-      link.className = "nav-journey";
-      link.href = "/journey/";
-      link.setAttribute("data-nav-journey", "");
-      link.textContent = label;
-      drawer.appendChild(link);
-    }
+
+    syncUserMenuRegions(cachedMenus, cachedNickname);
+    syncPortraitNavMode();
+  }
+
+  function syncPortraitNavMode() {
+    const portrait = MQ_PORTRAIT.matches;
+    const loggedIn = document.body.classList.contains("is-logged-in");
+    // 세로형 + 로그인: 삼선 드로어 대신 계정 메뉴 사용
+    if (portrait && loggedIn) setNavOpen(false);
   }
 
   function renderLoggedOut(loginBtn) {
@@ -461,6 +532,7 @@
     loginBtn.textContent = "로그인";
     const wrap = document.querySelector("[data-nav-user-wrap]");
     if (wrap) wrap.hidden = true;
+    document.body.classList.remove("is-logged-in");
     setUserMenuOpen(false);
     syncJourneyNav(null);
   }
@@ -472,6 +544,7 @@
     const greeting = wrap.querySelector("[data-nav-user-greeting]");
     loginBtn.hidden = true;
     wrap.hidden = false;
+    document.body.classList.add("is-logged-in");
     if (greeting) greeting.textContent = `${nickname}님 함께 떠나요`;
     setUserMenuOpen(false);
     syncJourneyNav(nickname);
@@ -671,11 +744,17 @@
 
     const onViewportChange = () => {
       if (!MQ_COMPACT.matches) setNavOpen(false);
+      syncPortraitNavMode();
     };
     if (typeof MQ_COMPACT.addEventListener === "function") {
       MQ_COMPACT.addEventListener("change", onViewportChange);
     } else if (typeof MQ_COMPACT.addListener === "function") {
       MQ_COMPACT.addListener(onViewportChange);
+    }
+    if (typeof MQ_PORTRAIT.addEventListener === "function") {
+      MQ_PORTRAIT.addEventListener("change", onViewportChange);
+    } else if (typeof MQ_PORTRAIT.addListener === "function") {
+      MQ_PORTRAIT.addListener(onViewportChange);
     }
   }
 
@@ -709,6 +788,7 @@
       }
       const data = await res.json();
       const menus = Array.isArray(data.menus) ? data.menus : [];
+      cachedMenus = menus;
       mount.innerHTML = menus.map(renderParent).join("");
       shell.drawer.innerHTML = `
         <div class="nav-drawer-inner">
@@ -718,6 +798,7 @@
       bindNavKeyboard(mount);
     } catch (err) {
       console.error("Failed to load WebMenu:", err);
+      cachedMenus = [];
       mount.innerHTML = "";
       shell.drawer.innerHTML = `
         <div class="nav-drawer-inner">
@@ -726,7 +807,7 @@
       `;
     }
 
-    if (nickname) syncJourneyNav(nickname);
+    syncJourneyNav(nickname);
   }
 
   if (document.readyState === "loading") {
