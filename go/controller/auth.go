@@ -97,28 +97,28 @@ func KakaoCallback(c *gin.Context) {
 
 	if errMsg := strings.TrimSpace(c.Query("error")); errMsg != "" {
 		log.Printf("kakao oauth error: %s desc=%s", errMsg, c.Query("error_description"))
-		c.Redirect(http.StatusFound, "/?auth=error")
+		c.Redirect(http.StatusFound, authHome("error"))
 		return
 	}
 
 	code := strings.TrimSpace(c.Query("code"))
 	state := strings.TrimSpace(c.Query("state"))
 	if code == "" || !consumeOAuthState(c, state) {
-		c.Redirect(http.StatusFound, "/?auth=invalid_state")
+		c.Redirect(http.StatusFound, authHome("invalid_state"))
 		return
 	}
 
 	token, err := exchangeKakaoToken(code, appConfig.KakaoRedirectURI)
 	if err != nil {
 		log.Printf("kakao token exchange failed: %v", err)
-		c.Redirect(http.StatusFound, "/?auth=token_failed")
+		c.Redirect(http.StatusFound, authHome("token_failed"))
 		return
 	}
 
 	userID, nickname, err := fetchKakaoProfile(token)
 	if err != nil {
 		log.Printf("kakao profile failed: %v", err)
-		c.Redirect(http.StatusFound, "/?auth=profile_failed")
+		c.Redirect(http.StatusFound, authHome("profile_failed"))
 		return
 	}
 	if nickname == "" {
@@ -129,17 +129,17 @@ func KakaoCallback(c *gin.Context) {
 	accountID, sessionNick, err := model.UpsertSocialUser(db, "kakao", userID, nickname)
 	if err != nil {
 		log.Printf("UserAccount upsert failed: %v", err)
-		c.Redirect(http.StatusFound, "/?auth=db_failed")
+		c.Redirect(http.StatusFound, authHome("db_failed"))
 		return
 	}
 
 	if err := setLoginSession(c, "kakao", userID, sessionNick, accountID); err != nil {
 		log.Printf("session encode failed: %v", err)
-		c.Redirect(http.StatusFound, "/?auth=session_failed")
+		c.Redirect(http.StatusFound, authHome("session_failed"))
 		return
 	}
 
-	c.Redirect(http.StatusFound, "/?auth=ok")
+	c.Redirect(http.StatusFound, authHome("ok"))
 }
 
 func startNaverAuth(c *gin.Context) {
@@ -179,28 +179,28 @@ func NaverCallback(c *gin.Context) {
 
 	if errMsg := strings.TrimSpace(c.Query("error")); errMsg != "" {
 		log.Printf("naver oauth error: %s desc=%s", errMsg, c.Query("error_description"))
-		c.Redirect(http.StatusFound, "/?auth=error")
+		c.Redirect(http.StatusFound, authHome("error"))
 		return
 	}
 
 	code := strings.TrimSpace(c.Query("code"))
 	state := strings.TrimSpace(c.Query("state"))
 	if code == "" || !consumeOAuthState(c, state) {
-		c.Redirect(http.StatusFound, "/?auth=invalid_state")
+		c.Redirect(http.StatusFound, authHome("invalid_state"))
 		return
 	}
 
 	token, err := exchangeNaverToken(code, state, appConfig.NaverRedirectURI)
 	if err != nil {
 		log.Printf("naver token exchange failed: %v", err)
-		c.Redirect(http.StatusFound, "/?auth=token_failed")
+		c.Redirect(http.StatusFound, authHome("token_failed"))
 		return
 	}
 
 	userID, nickname, err := fetchNaverProfile(token)
 	if err != nil {
 		log.Printf("naver profile failed: %v", err)
-		c.Redirect(http.StatusFound, "/?auth=profile_failed")
+		c.Redirect(http.StatusFound, authHome("profile_failed"))
 		return
 	}
 	if nickname == "" {
@@ -211,17 +211,17 @@ func NaverCallback(c *gin.Context) {
 	accountID, sessionNick, err := model.UpsertSocialUser(db, "naver", userID, nickname)
 	if err != nil {
 		log.Printf("UserAccount upsert failed: %v", err)
-		c.Redirect(http.StatusFound, "/?auth=db_failed")
+		c.Redirect(http.StatusFound, authHome("db_failed"))
 		return
 	}
 
 	if err := setLoginSession(c, "naver", userID, sessionNick, accountID); err != nil {
 		log.Printf("session encode failed: %v", err)
-		c.Redirect(http.StatusFound, "/?auth=session_failed")
+		c.Redirect(http.StatusFound, authHome("session_failed"))
 		return
 	}
 
-	c.Redirect(http.StatusFound, "/?auth=ok")
+	c.Redirect(http.StatusFound, authHome("ok"))
 }
 
 func startGoogleAuth(c *gin.Context) {
@@ -265,28 +265,28 @@ func GoogleCallback(c *gin.Context) {
 
 	if errMsg := strings.TrimSpace(c.Query("error")); errMsg != "" {
 		log.Printf("google oauth error: %s desc=%s", errMsg, c.Query("error_description"))
-		c.Redirect(http.StatusFound, "/?auth=error")
+		c.Redirect(http.StatusFound, authHome("error"))
 		return
 	}
 
 	code := strings.TrimSpace(c.Query("code"))
 	state := strings.TrimSpace(c.Query("state"))
 	if code == "" || !consumeOAuthState(c, state) {
-		c.Redirect(http.StatusFound, "/?auth=invalid_state")
+		c.Redirect(http.StatusFound, authHome("invalid_state"))
 		return
 	}
 
 	token, err := exchangeGoogleToken(code, appConfig.GoogleRedirectURI)
 	if err != nil {
 		log.Printf("google token exchange failed: %v", err)
-		c.Redirect(http.StatusFound, "/?auth=token_failed")
+		c.Redirect(http.StatusFound, authHome("token_failed"))
 		return
 	}
 
 	userID, nickname, err := fetchGoogleProfile(token)
 	if err != nil {
 		log.Printf("google profile failed: %v", err)
-		c.Redirect(http.StatusFound, "/?auth=profile_failed")
+		c.Redirect(http.StatusFound, authHome("profile_failed"))
 		return
 	}
 	if nickname == "" {
@@ -297,17 +297,17 @@ func GoogleCallback(c *gin.Context) {
 	accountID, sessionNick, err := model.UpsertSocialUser(db, "google", userID, nickname)
 	if err != nil {
 		log.Printf("UserAccount upsert failed: %v", err)
-		c.Redirect(http.StatusFound, "/?auth=db_failed")
+		c.Redirect(http.StatusFound, authHome("db_failed"))
 		return
 	}
 
 	if err := setLoginSession(c, "google", userID, sessionNick, accountID); err != nil {
 		log.Printf("session encode failed: %v", err)
-		c.Redirect(http.StatusFound, "/?auth=session_failed")
+		c.Redirect(http.StatusFound, authHome("session_failed"))
 		return
 	}
 
-	c.Redirect(http.StatusFound, "/?auth=ok")
+	c.Redirect(http.StatusFound, authHome("ok"))
 }
 
 // AuthMe returns the current login session.
@@ -725,6 +725,25 @@ func truncate(b []byte, n int) string {
 	return string(b[:n]) + "…"
 }
 
+
+
+func authAppPath(rel string) string {
+	if appConfig != nil {
+		return appConfig.AppPath(rel)
+	}
+	if rel == "" {
+		return "/"
+	}
+	return "/" + strings.TrimLeft(rel, "/")
+}
+
+func authHome(authQuery string) string {
+	if appConfig != nil {
+		return appConfig.HomePath("auth=" + authQuery)
+	}
+	return "/?auth=" + authQuery
+}
+
 func authPendingHTML(label string) string {
 	return `<!DOCTYPE html>
 <html lang="ko">
@@ -744,7 +763,7 @@ func authPendingHTML(label string) string {
   <div class="box">
     <h1>` + label + ` 로그인</h1>
     <p>` + label + ` 로그인 연동을 준비 중입니다.</p>
-    <p><a href="/index.html">트립엔터로 돌아가기</a></p>
+    <p><a href="` + authAppPath("index.html") + `">트립엔터로 돌아가기</a></p>
   </div>
 </body>
 </html>`

@@ -28,7 +28,7 @@
 이미 구축되어 있거나 사용할 수 있는 서비스:
 
 - **nginx 웹서버**
-  - Host: `https://trip-enter.duckdns.org`
+  - Host: `https://pm6.co.kr/trip`
 - **Go + Gin REST 서버**
   - Cursor로 구축 예정 / 구축 중 (`./go/`)
   - **로컬 포트 고정: `10000`** (`go/dev_secret/config.json` → `server.port`)
@@ -48,4 +48,4 @@
 - 새 웹 페이지/메뉴를 만들 때는 트립엔터 브랜드와 감성 미디어 아트 컨셉을 유지한다.
 - 차박·호텔 소재의 비중은 3절 비율을 참고한다.
 - API는 Go Gin + `/rest/` 접두사 규칙을 따른다.
-- 정적/웹 노출은 nginx(`trip-enter.duckdns.org`)를 전제로 설계한다.
+- 정적/웹 노출은 nginx(`https://pm6.co.kr/trip`)를 전제로 설계한다.

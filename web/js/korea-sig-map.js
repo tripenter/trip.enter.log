@@ -13,9 +13,17 @@
  *   });
  */
 (() => {
-  const DEFAULT_GEO_URL = "/data/korea-sig.geojson";
-  const DEFAULT_NK_OUTLINE_URL = "/data/korea-nk-outline.geojson";
-  const DEFAULT_DOKDO_URL = "/data/korea-dokdo.geojson";
+  function appPath(path) {
+    if (window.TripEnterBase && typeof window.TripEnterBase.path === "function") {
+      return window.TripEnterBase.path(path);
+    }
+    const cleaned = String(path || "").replace(/^\/+/, "");
+    return cleaned ? `/${cleaned}` : "/";
+  }
+
+  const DEFAULT_GEO_URL = appPath("data/korea-sig.geojson");
+  const DEFAULT_NK_OUTLINE_URL = appPath("data/korea-nk-outline.geojson");
+  const DEFAULT_DOKDO_URL = appPath("data/korea-dokdo.geojson");
   // 독도(동도·서도) 표기용 — 전국 배율에서도 보이도록 약간 확대한 도형 + 라벨
   // 울릉·독도는 시각적으로 이동해 표시한다. 독도는 울릉도 크기의 40%로 맞춘다.
   const EAST_ISLAND_LNG_SHIFT = -1.0; // 울릉군

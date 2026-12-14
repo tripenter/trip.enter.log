@@ -17,12 +17,20 @@
       .replace(/'/g, "&#39;");
   }
 
+  function appPath(path) {
+    if (window.TripEnterBase && typeof window.TripEnterBase.path === "function") {
+      return window.TripEnterBase.path(path);
+    }
+    const cleaned = String(path || "").replace(/^\/+/, "");
+    return cleaned ? `/${cleaned}` : "/";
+  }
+
   function menuHref(folder) {
     if (!folder) return "#";
     const cleaned = String(folder).replace(/^\/+|\/+$/g, "");
     if (!cleaned) return "#";
-    // web 루트 기준 경로 (하위 페이지에서도 동일하게 동작)
-    return `/${cleaned}/`;
+    // 운영 /trip prefix + 로컬 루트 모두 지원
+    return appPath(`${cleaned}/`);
   }
 
   function childPlace(child) {
@@ -231,7 +239,7 @@
     const parts = list.map(renderUserMenuParent);
     if (nickname) {
       parts.push(
-        `<a class="nav-user-menu-journey" href="/journey/" data-nav-journey-user role="menuitem">${escapeHtml(
+        `<a class="nav-user-menu-journey" href="${appPath("journey/")}" data-nav-journey-user role="menuitem">${escapeHtml(
           `${nickname}님의 여정`
         )}</a>`
       );
@@ -497,7 +505,7 @@
       if (mount) {
         const link = document.createElement("a");
         link.className = "nav-journey nav-link-desktop";
-        link.href = "/journey/";
+        link.href = appPath("journey/");
         link.setAttribute("data-nav-journey", "");
         link.textContent = label;
         mount.appendChild(link);
@@ -505,7 +513,7 @@
       if (drawer) {
         const link = document.createElement("a");
         link.className = "nav-journey";
-        link.href = "/journey/";
+        link.href = appPath("journey/");
         link.setAttribute("data-nav-journey", "");
         link.textContent = label;
         drawer.appendChild(link);
@@ -559,8 +567,12 @@
     const loginBtn = document.querySelector("[data-nav-login]");
     if (loginBtn) renderLoggedOut(loginBtn);
     setUserMenuOpen(false);
-    if (window.location.pathname.startsWith("/journey")) {
-      window.location.href = "/index.html";
+    const appPathname =
+      window.TripEnterBase && typeof window.TripEnterBase.strip === "function"
+        ? window.TripEnterBase.strip(window.location.pathname)
+        : window.location.pathname;
+    if (appPathname === "/journey" || appPathname.startsWith("/journey/")) {
+      window.location.href = appPath("index.html");
     }
   }
 

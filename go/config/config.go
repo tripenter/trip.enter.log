@@ -61,13 +61,16 @@ type Config struct {
 	KakaoRedirectURI  string `json:"-"`
 	NaverRedirectURI  string `json:"-"`
 	GoogleRedirectURI string `json:"-"`
+	// PublicBasePath is the browser-facing prefix ("" local, "/trip" on pm6.co.kr).
+	PublicBasePath string `json:"-"`
 }
 
 type configFile struct {
-	Server    ServerConfig     `json:"server"`
-	OAuth     OAuthConfig      `json:"oauth"`
-	Databases []DatabaseConfig `json:"databases"`
-	Database  *DatabaseConfig  `json:"database"` // legacy single-object fallback
+	Server         ServerConfig      `json:"server"`
+	OAuth          OAuthConfig       `json:"oauth"`
+	PublicBasePath OAuthRedirectURIs `json:"public_base_path"`
+	Databases      []DatabaseConfig  `json:"databases"`
+	Database       *DatabaseConfig   `json:"database"` // legacy single-object fallback
 }
 
 // WantDebugDB returns whether the debug database should be used.
@@ -123,6 +126,11 @@ func LoadConfigWithDebug(configPath string, debug bool) (*Config, error) {
 	kakaoRedirect := pickRedirectURI(raw.OAuth.Kakao.RedirectURIs, debug)
 	naverRedirect := pickRedirectURI(raw.OAuth.Naver.RedirectURIs, debug)
 	googleRedirect := pickRedirectURI(raw.OAuth.Google.RedirectURIs, debug)
+	publicBase := normalizePublicBasePath(pickRedirectURI(raw.PublicBasePath, debug))
+	if publicBase == "" && !debug {
+		// release 기본값: https://pm6.co.kr/trip
+		publicBase = "/trip"
+	}
 
 	return &Config{
 		Server:            raw.Server,
@@ -131,7 +139,58 @@ func LoadConfigWithDebug(configPath string, debug bool) (*Config, error) {
 		KakaoRedirectURI:  kakaoRedirect,
 		NaverRedirectURI:  naverRedirect,
 		GoogleRedirectURI: googleRedirect,
+		PublicBasePath:    publicBase,
 	}, nil
+}
+
+func normalizePublicBasePath(base string) string {
+	s := strings.TrimSpace(base)
+	if s == "" || s == "/" {
+		return ""
+	}
+	if !strings.HasPrefix(s, "/") {
+		s = "/" + s
+	}
+	return strings.TrimRight(s, "/")
+}
+
+// HomePath returns an in-app path under PublicBasePath (e.g. "/trip/?auth=ok").
+func (c *Config) HomePath(query string) string {
+	base := ""
+	if c != nil {
+		base = strings.TrimSpace(c.PublicBasePath)
+	}
+	path := "/"
+	if base != "" {
+		path = base + "/"
+	}
+	q := strings.TrimSpace(query)
+	if q == "" {
+		return path
+	}
+	if strings.HasPrefix(q, "?") {
+		return path + q
+	}
+	return path + "?" + q
+}
+
+// AppPath joins PublicBasePath with a relative path like "index.html".
+func (c *Config) AppPath(rel string) string {
+	base := ""
+	if c != nil {
+		base = strings.TrimSpace(c.PublicBasePath)
+	}
+	cleaned := strings.TrimLeft(strings.TrimSpace(rel), "/")
+	if cleaned == "" {
+		if base == "" {
+			return "/"
+		}
+		return base + "/"
+	}
+	if base == "" {
+		return "/" + cleaned
+	}
+	return base + "/" + cleaned
 }
 
 func pickRedirectURI(uris OAuthRedirectURIs, debug bool) string {

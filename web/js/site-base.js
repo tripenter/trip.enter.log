@@ -1,0 +1,54 @@
+/**
+ * 앱 공개 경로 prefix.
+ * 운영(https://pm6.co.kr/trip/…)에서는 "/trip", 로컬(:8888 루트)에서는 "".
+ * /rest, /uploads 는 도메인 루트 프록시를 그대로 쓴다.
+ */
+(() => {
+  const PROD_BASE = "/trip";
+
+  function normalize(base) {
+    const raw = String(base || "").trim();
+    if (!raw || raw === "/") return "";
+    const withSlash = raw.startsWith("/") ? raw : `/${raw}`;
+    return withSlash.replace(/\/+$/, "");
+  }
+
+  function detectBase() {
+    if (typeof window.__TRIP_ENTER_BASE__ === "string") {
+      return normalize(window.__TRIP_ENTER_BASE__);
+    }
+    const path = window.location.pathname || "";
+    if (path === PROD_BASE || path.startsWith(`${PROD_BASE}/`)) return PROD_BASE;
+    const host = (window.location.hostname || "").toLowerCase();
+    if (host === "pm6.co.kr") return PROD_BASE;
+    return "";
+  }
+
+  function path(input) {
+    const raw = String(input == null ? "" : input);
+    if (!raw || raw === "#") return raw;
+    if (/^(https?:|mailto:|tel:|javascript:)/i.test(raw)) return raw;
+    const base = detectBase();
+    const cleaned = raw.replace(/^\/+/, "");
+    if (!cleaned) return base ? `${base}/` : "/";
+    return `${base}/${cleaned}`.replace(/\/{2,}/g, "/");
+  }
+
+  function strip(pathname) {
+    const base = detectBase();
+    const p = String(pathname || "");
+    if (!base) return p || "/";
+    if (p === base) return "/";
+    if (p.startsWith(`${base}/`)) {
+      const rest = p.slice(base.length);
+      return rest || "/";
+    }
+    return p || "/";
+  }
+
+  window.TripEnterBase = {
+    get: detectBase,
+    path,
+    strip,
+  };
+})();

@@ -11,19 +11,28 @@
       .trim();
   }
 
+  function appPath(path) {
+    if (window.TripEnterBase && typeof window.TripEnterBase.path === "function") {
+      return window.TripEnterBase.path(path);
+    }
+    const cleaned = String(path || "").replace(/^\/+/, "");
+    return cleaned ? `/${cleaned}` : "/";
+  }
+
   function menuHref(folder) {
     const cleaned = cleanFolder(folder);
     if (!cleaned) return "#";
-    return `/${cleaned
+    const encoded = cleaned
       .split("/")
       .map((part) => encodeURIComponent(part))
-      .join("/")}/`;
+      .join("/");
+    return appPath(`${encoded}/`);
   }
 
   function coverCandidates(folder) {
     const cleaned = cleanFolder(folder);
     if (!cleaned) return [];
-    const base = `/${cleaned}`;
+    const base = appPath(cleaned).replace(/\/+$/, "");
     return [`${base}/cover.jpg`, `${base}/cover.webp`, `${base}/cover.png`];
   }
 
