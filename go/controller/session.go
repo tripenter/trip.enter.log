@@ -100,11 +100,22 @@ func cookieSecure(c *gin.Context) bool {
 	return strings.EqualFold(c.GetHeader("X-Forwarded-Proto"), "https")
 }
 
+// cookiePath scopes session cookies to the app prefix (/trip on pm6, / locally)
+// so Flutter at https://pm6.co.kr does not share trip login state.
+func cookiePath() string {
+	if appConfig != nil {
+		if base := strings.TrimSpace(appConfig.PublicBasePath); base != "" {
+			return base
+		}
+	}
+	return "/"
+}
+
 func setCookie(c *gin.Context, name, value string, maxAge int) {
 	http.SetCookie(c.Writer, &http.Cookie{
 		Name:     name,
 		Value:    value,
-		Path:     "/",
+		Path:     cookiePath(),
 		MaxAge:   maxAge,
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
@@ -113,15 +124,24 @@ func setCookie(c *gin.Context, name, value string, maxAge int) {
 }
 
 func clearCookie(c *gin.Context, name string) {
-	http.SetCookie(c.Writer, &http.Cookie{
-		Name:     name,
-		Value:    "",
-		Path:     "/",
-		MaxAge:   -1,
-		HttpOnly: true,
-		SameSite: http.SameSiteLaxMode,
-		Secure:   cookieSecure(c),
-	})
+	secure := cookieSecure(c)
+	paths := []string{cookiePath(), "/"}
+	seen := map[string]bool{}
+	for _, p := range paths {
+		if seen[p] {
+			continue
+		}
+		seen[p] = true
+		http.SetCookie(c.Writer, &http.Cookie{
+			Name:     name,
+			Value:    "",
+			Path:     p,
+			MaxAge:   -1,
+			HttpOnly: true,
+			SameSite: http.SameSiteLaxMode,
+			Secure:   secure,
+		})
+	}
 }
 
 func readSession(c *gin.Context) *sessionPayload {

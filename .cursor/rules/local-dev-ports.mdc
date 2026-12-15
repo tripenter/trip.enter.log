@@ -12,8 +12,8 @@ alwaysApply: true
 | 웹 + `/rest` 프록시 | **8888** | `python3 web/dev_server.py` (정적 `web/` + `/rest/*` → Go) |
 | Go API (`tripREST`) | **10000** | `go/dev_secret/config.json`의 `server.port` (기본 10000). 변경하지 말 것 |
 
-프론트 JS는 `/rest/...` **상대 경로**를 유지한다.  
-로컬 8888과 운영 nginx 모두 `/rest/`를 Go `:10000`으로 넘긴다. API 베이스를 JS에 하드코딩하지 않는다.
+프론트 JS는 `TripEnterBase.rest()`로 API 경로를 만든다.  
+로컬은 `/rest/...`, 운영(`pm6.co.kr/trip`)은 `/trip/rest/...` → nginx가 Go `:10000`의 `/rest/`로 넘긴다. API 호스트를 JS에 하드코딩하지 않는다.
 
 ## Agent rules
 

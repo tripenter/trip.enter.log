@@ -1,5 +1,15 @@
 (() => {
-  const MENU_API = "/rest/get/menu";
+  function restUrl(path) {
+    if (window.TripEnterBase && typeof window.TripEnterBase.rest === "function") {
+      return window.TripEnterBase.rest(path);
+    }
+    const cleaned = String(path || "")
+      .replace(/^\/+/, "")
+      .replace(/^rest\//, "");
+    return `/rest/${cleaned}`;
+  }
+
+  const MENU_API = restUrl("get/menu");
   // 좁은 폭 또는 세로형: 기존 삼선 드로어(가로형 좁은 화면 유지용)
   const MQ_COMPACT = window.matchMedia("(max-width: 768px), (max-aspect-ratio: 1/1)");
   // 세로형만(가로 < 세로): 지역·여정 메뉴를 계정(프로필) 메뉴 아래로
@@ -405,7 +415,7 @@
         status.textContent = "저장 중…";
       }
       try {
-        const res = await fetch("/rest/auth/profile", {
+        const res = await fetch(restUrl("auth/profile"), {
           method: "POST",
           credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
@@ -461,7 +471,7 @@
     }
     setProfileOpen(true);
     try {
-      const res = await fetch("/rest/auth/profile", { credentials: "same-origin" });
+      const res = await fetch(restUrl("auth/profile"), { credentials: "same-origin" });
       if (!res.ok) throw new Error(`profile get ${res.status}`);
       const data = await res.json();
       const setVal = (sel, value) => {
@@ -565,7 +575,7 @@
 
   async function logout() {
     try {
-      await fetch("/rest/auth/logout", { method: "POST", credentials: "same-origin" });
+      await fetch(restUrl("auth/logout"), { method: "POST", credentials: "same-origin" });
     } catch (err) {
       console.error("logout failed:", err);
     }
@@ -583,7 +593,7 @@
 
   async function refreshAuthUI(loginBtn) {
     try {
-      const res = await fetch("/rest/auth/me", { credentials: "same-origin" });
+      const res = await fetch(restUrl("auth/me"), { credentials: "same-origin" });
       if (!res.ok) throw new Error(`auth me ${res.status}`);
       const data = await res.json();
       if (data && data.logged_in && data.nickname) {
@@ -638,15 +648,15 @@
           </div>
           <p class="auth-modal-copy">소셜 계정으로 트립엔터에 로그인하세요.</p>
           <div class="auth-provider-list">
-            <a class="auth-provider auth-provider-kakao" href="/rest/auth/kakao">
+            <a class="auth-provider auth-provider-kakao" href="${restUrl("auth/kakao")}">
               <span class="auth-provider-mark" aria-hidden="true">K</span>
               <span>카카오로 계속하기</span>
             </a>
-            <a class="auth-provider auth-provider-naver" href="/rest/auth/naver">
+            <a class="auth-provider auth-provider-naver" href="${restUrl("auth/naver")}">
               <span class="auth-provider-mark" aria-hidden="true">N</span>
               <span>네이버로 계속하기</span>
             </a>
-            <a class="auth-provider auth-provider-google" href="/rest/auth/google">
+            <a class="auth-provider auth-provider-google" href="${restUrl("auth/google")}">
               <span class="auth-provider-mark" aria-hidden="true">G</span>
               <span>구글로 계속하기</span>
             </a>
@@ -785,7 +795,7 @@
 
     let nickname = null;
     try {
-      const authRes = await fetch("/rest/auth/me", { credentials: "same-origin" });
+      const authRes = await fetch(restUrl("auth/me"), { credentials: "same-origin" });
       if (authRes.ok) {
         const auth = await authRes.json();
         if (auth && auth.logged_in && auth.nickname) nickname = String(auth.nickname);

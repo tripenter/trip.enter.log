@@ -1,4 +1,14 @@
 (() => {
+  function restUrl(path) {
+    if (window.TripEnterBase && typeof window.TripEnterBase.rest === "function") {
+      return window.TripEnterBase.rest(path);
+    }
+    const cleaned = String(path || "")
+      .replace(/^\/+/, "")
+      .replace(/^rest\//, "");
+    return `/rest/${cleaned}`;
+  }
+
   const state = {
     activeDialog: null, // view | edit | null
     diaryId: 0,
@@ -426,7 +436,7 @@
   }
 
   async function ensureLoggedIn() {
-    const auth = await fetch("/rest/auth/me", { credentials: "same-origin" }).then((r) => r.json());
+    const auth = await fetch(restUrl("auth/me"), { credentials: "same-origin" }).then((r) => r.json());
     if (!auth || !auth.logged_in) {
       window.location.href = (() => {
         if (window.TripEnterBase && typeof window.TripEnterBase.path === "function") {
@@ -442,7 +452,7 @@
   }
 
   async function loadDiaryIntoState(diaryId) {
-    const res = await fetch(`/rest/diary?id=${encodeURIComponent(diaryId)}`, {
+    const res = await fetch(`${restUrl("diary")}?id=${encodeURIComponent(diaryId)}`, {
       credentials: "same-origin",
     });
     if (!res.ok) throw new Error(`diary ${res.status}`);
@@ -586,7 +596,7 @@
       status.textContent = "삭제 중…";
     }
     try {
-      const res = await fetch(`/rest/diary?id=${encodeURIComponent(state.diaryId)}`, {
+      const res = await fetch(`${restUrl("diary")}?id=${encodeURIComponent(state.diaryId)}`, {
         method: "DELETE",
         credentials: "same-origin",
       });
@@ -651,7 +661,7 @@
       status.textContent = "저장 중…";
     }
     try {
-      const res = await fetch("/rest/diary", {
+      const res = await fetch(restUrl("diary"), {
         method: "POST",
         credentials: "same-origin",
         body: form,
@@ -719,7 +729,7 @@
   }
 
   async function loadMyDiaries() {
-    const res = await fetch("/rest/diary/mine", { credentials: "same-origin" });
+    const res = await fetch(restUrl("diary/mine"), { credentials: "same-origin" });
     if (res.status === 401) {
       window.location.href = (() => {
         if (window.TripEnterBase && typeof window.TripEnterBase.path === "function") {
@@ -774,7 +784,7 @@
 
   async function boot() {
     ensureKeyHandlers();
-    const meRes = await fetch("/rest/auth/me", { credentials: "same-origin" });
+    const meRes = await fetch(restUrl("auth/me"), { credentials: "same-origin" });
     const me = meRes.ok ? await meRes.json() : null;
     if (!me || !me.logged_in || !me.account_id) {
       window.location.href = (() => {

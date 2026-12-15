@@ -1,5 +1,15 @@
 (() => {
-  const MENU_API = "/rest/get/menu";
+  function restUrl(path) {
+    if (window.TripEnterBase && typeof window.TripEnterBase.rest === "function") {
+      return window.TripEnterBase.rest(path);
+    }
+    const cleaned = String(path || "")
+      .replace(/^\/+/, "")
+      .replace(/^rest\//, "");
+    return `/rest/${cleaned}`;
+  }
+
+  const MENU_API = restUrl("get/menu");
 
   function escapeHtml(value) {
     return String(value)

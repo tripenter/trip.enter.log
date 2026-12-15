@@ -3,7 +3,17 @@
  * 지도 코어는 korea-sig-map.js (TripEnterSigMap)를 사용한다.
  */
 (() => {
-  const MENU_API = "/rest/get/menu";
+  function restUrl(path) {
+    if (window.TripEnterBase && typeof window.TripEnterBase.rest === "function") {
+      return window.TripEnterBase.rest(path);
+    }
+    const cleaned = String(path || "")
+      .replace(/^\/+/, "")
+      .replace(/^rest\//, "");
+    return `/rest/${cleaned}`;
+  }
+
+  const MENU_API = restUrl("get/menu");
 
   function cleanFolder(folder) {
     return String(folder || "")

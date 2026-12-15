@@ -1,7 +1,7 @@
 /**
  * 앱 공개 경로 prefix.
  * 운영(https://pm6.co.kr/trip/…)에서는 "/trip", 로컬(:8888 루트)에서는 "".
- * /rest, /uploads 는 도메인 루트 프록시를 그대로 쓴다.
+ * API는 `${base}/rest/...` (운영: /trip/rest/..., 로컬: /rest/...).
  */
 (() => {
   const PROD_BASE = "/trip";
@@ -40,14 +40,24 @@
     return `${base}/${cleaned}`.replace(/\/{2,}/g, "/");
   }
 
+  /** /rest/... API 경로 (운영에서는 /trip/rest/...) */
+  function rest(input) {
+    let cleaned = String(input == null ? "" : input).replace(/^\/+/, "");
+    if (cleaned.startsWith("rest/")) cleaned = cleaned.slice(5);
+    cleaned = cleaned.replace(/^\/+/, "");
+    const base = detectBase();
+    if (!cleaned) return base ? `${base}/rest/` : "/rest/";
+    return `${base}/rest/${cleaned}`.replace(/\/{2,}/g, "/");
+  }
+
   function strip(pathname) {
     const base = detectBase();
     const p = String(pathname || "");
     if (!base) return p || "/";
     if (p === base) return "/";
     if (p.startsWith(`${base}/`)) {
-      const rest = p.slice(base.length);
-      return rest || "/";
+      const restPart = p.slice(base.length);
+      return restPart || "/";
     }
     return p || "/";
   }
@@ -55,6 +65,7 @@
   window.TripEnterBase = {
     get: detectBase,
     path,
+    rest,
     strip,
   };
 })();
