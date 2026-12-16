@@ -11,6 +11,7 @@ type WebMenuItem struct {
 	RegionID   *int64        `json:"regionId,omitempty"`
 	RegionCode *string       `json:"regionCode,omitempty"`
 	Region     *string       `json:"region,omitempty"`
+	YoutubeUrl *string       `json:"youtubeUrl,omitempty"`
 	SortOrder  int           `json:"sortOrder"`
 	Children   []WebMenuItem `json:"children,omitempty"`
 }

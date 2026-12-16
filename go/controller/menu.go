@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"log"
 	"net/http"
+	"strings"
 
 	"tripREST/model"
 
@@ -29,7 +30,7 @@ func GetMenu(c *gin.Context) {
 		SELECT
 			w.WM_Id, w.WM_ParentId, w.WM_Title, w.WM_Place, w.WM_Subtitle, w.WM_Folder,
 			w.WM_RegionId, m.MR_MapCode, COALESCE(m.MR_Name, w.WM_Region) AS RegionName,
-			w.WM_SortOrder
+			w.WM_YoutubeUrl, w.WM_SortOrder
 		FROM WebMenu w
 		LEFT JOIN MapRegion m ON m.MR_Id = w.WM_RegionId AND m.MR_IsActive = 1
 		WHERE w.WM_IsActive = 1
@@ -51,6 +52,7 @@ func GetMenu(c *gin.Context) {
 		var regionID sql.NullInt64
 		var regionCode sql.NullString
 		var region sql.NullString
+		var youtubeURL sql.NullString
 		if err := rows.Scan(
 			&item.ID,
 			&parentID,
@@ -61,6 +63,7 @@ func GetMenu(c *gin.Context) {
 			&regionID,
 			&regionCode,
 			&region,
+			&youtubeURL,
 			&item.SortOrder,
 		); err != nil {
 			log.Printf("GetMenu scan failed: %v", err)
@@ -90,6 +93,12 @@ func GetMenu(c *gin.Context) {
 		if region.Valid && region.String != "" {
 			v := region.String
 			item.Region = &v
+		}
+		if youtubeURL.Valid {
+			v := strings.TrimSpace(youtubeURL.String)
+			if v != "" {
+				item.YoutubeUrl = &v
+			}
 		}
 		if item.Place == "" {
 			item.Place = item.Title

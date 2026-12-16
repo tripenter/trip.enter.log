@@ -1,0 +1,41 @@
+/* Interactive media art stage — YouTube 영상보기 버튼 */
+.stage-youtube-btn {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  z-index: 50;
+  display: block;
+  line-height: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.28));
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.stage-youtube-btn[hidden] {
+  display: none !important;
+}
+
+.stage-youtube-btn:hover,
+.stage-youtube-btn:focus-visible {
+  transform: translateY(-1px) scale(1.03);
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.34));
+  outline: none;
+}
+
+.stage-youtube-btn img {
+  display: block;
+  width: auto;
+  height: 44px;
+  max-width: min(160px, 42vw);
+  object-fit: contain;
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .stage-youtube-btn img {
+    height: 38px;
+  }
+}
