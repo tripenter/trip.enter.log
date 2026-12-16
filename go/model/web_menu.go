@@ -3,6 +3,7 @@ package model
 import (
 	"database/sql"
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -30,15 +31,16 @@ type GetMenuResponse struct {
 
 // AdminMenuItem is a WebMenu row for menu management (includes inactive).
 type AdminMenuItem struct {
-	ID        int64           `json:"id"`
-	ParentID  *int64          `json:"parentId"`
-	Title     string          `json:"title"`
-	Place     string          `json:"place"`
-	Subtitle  *string         `json:"subtitle,omitempty"`
-	Folder    *string         `json:"folder"`
-	SortOrder int             `json:"sortOrder"`
-	IsActive  bool            `json:"isActive"`
-	Children  []AdminMenuItem `json:"children"`
+	ID         int64           `json:"id"`
+	ParentID   *int64          `json:"parentId"`
+	Title      string          `json:"title"`
+	Place      string          `json:"place"`
+	Subtitle   *string         `json:"subtitle,omitempty"`
+	Folder     *string         `json:"folder"`
+	YoutubeUrl string          `json:"youtubeUrl"`
+	SortOrder  int             `json:"sortOrder"`
+	IsActive   bool            `json:"isActive"`
+	Children   []AdminMenuItem `json:"children"`
 }
 
 // AdminMenuListResponse is POST /rest/admin/menu/list body.
@@ -65,6 +67,39 @@ func UpdateWebMenuActive(db *sql.DB, menuID int64, active bool) error {
 	`, flag, time.Now(), menuID)
 	if err != nil {
 		return fmt.Errorf("update WebMenu active: %w", err)
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return fmt.Errorf("menu not found")
+	}
+	return nil
+}
+
+// UpdateWebMenuYoutubeUrl sets WM_YoutubeUrl (empty clears to NULL).
+func UpdateWebMenuYoutubeUrl(db *sql.DB, menuID int64, youtubeURL string) error {
+	if db == nil {
+		return fmt.Errorf("database not initialized")
+	}
+	if menuID <= 0 {
+		return fmt.Errorf("invalid menu id")
+	}
+	youtubeURL = strings.TrimSpace(youtubeURL)
+	var value interface{}
+	if youtubeURL == "" {
+		value = nil
+	} else {
+		value = youtubeURL
+	}
+	res, err := db.Exec(`
+		UPDATE WebMenu
+		SET WM_YoutubeUrl = ?, WM_UpdatedAt = ?
+		WHERE WM_Id = ?
+	`, value, time.Now(), menuID)
+	if err != nil {
+		return fmt.Errorf("update WebMenu youtube: %w", err)
 	}
 	n, err := res.RowsAffected()
 	if err != nil {

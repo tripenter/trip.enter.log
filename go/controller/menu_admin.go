@@ -18,6 +18,11 @@ type setMenuActiveRequest struct {
 	IsActive *bool `json:"isActive"`
 }
 
+type setMenuYoutubeRequest struct {
+	ID         int64   `json:"id"`
+	YoutubeUrl *string `json:"youtubeUrl"`
+}
+
 func requireMenuAdmin(c *gin.Context) *sessionPayload {
 	s := requireAccountSession(c)
 	if s == nil {
@@ -53,7 +58,7 @@ func AdminMenuList(c *gin.Context) {
 	rows, err := db.Query(`
 		SELECT
 			WM_Id, WM_ParentId, WM_Title, WM_Place, WM_Subtitle, WM_Folder,
-			WM_SortOrder, WM_IsActive
+			WM_YoutubeUrl, WM_SortOrder, WM_IsActive
 		FROM WebMenu
 		ORDER BY WM_SortOrder ASC, WM_Id ASC
 	`)
@@ -70,6 +75,7 @@ func AdminMenuList(c *gin.Context) {
 		var parentID sql.NullInt64
 		var subtitle sql.NullString
 		var folder sql.NullString
+		var youtubeURL sql.NullString
 		var active int
 		if err := rows.Scan(
 			&item.ID,
@@ -78,6 +84,7 @@ func AdminMenuList(c *gin.Context) {
 			&item.Place,
 			&subtitle,
 			&folder,
+			&youtubeURL,
 			&item.SortOrder,
 			&active,
 		); err != nil {
@@ -96,6 +103,9 @@ func AdminMenuList(c *gin.Context) {
 		if folder.Valid {
 			v := folder.String
 			item.Folder = &v
+		}
+		if youtubeURL.Valid {
+			item.YoutubeUrl = strings.TrimSpace(youtubeURL.String)
 		}
 		item.IsActive = active != 0
 		if strings.TrimSpace(item.Place) == "" {
@@ -140,6 +150,37 @@ func AdminMenuSetActive(c *gin.Context) {
 		"ok":       true,
 		"id":       req.ID,
 		"isActive": *req.IsActive,
+	})
+}
+
+// AdminMenuSetYoutube updates WM_YoutubeUrl for one menu.
+// Route: POST /rest/admin/menu/youtube
+func AdminMenuSetYoutube(c *gin.Context) {
+	if requireMenuAdmin(c) == nil {
+		return
+	}
+
+	var req setMenuYoutubeRequest
+	if err := c.ShouldBindJSON(&req); err != nil || req.ID <= 0 || req.YoutubeUrl == nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "id and youtubeUrl required"})
+		return
+	}
+
+	url := strings.TrimSpace(*req.YoutubeUrl)
+	if err := model.UpdateWebMenuYoutubeUrl(db, req.ID, url); err != nil {
+		log.Printf("AdminMenuSetYoutube: %v", err)
+		if strings.Contains(err.Error(), "not found") {
+			c.JSON(http.StatusNotFound, gin.H{"error": "menu not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to update youtube url"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"ok":         true,
+		"id":         req.ID,
+		"youtubeUrl": url,
 	})
 }
 

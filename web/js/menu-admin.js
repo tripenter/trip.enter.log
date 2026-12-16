@@ -1,5 +1,5 @@
 /**
- * 메뉴관리: WebMenu 트리 + 활성/비활성 스위치 (UA_Level < 100)
+ * 메뉴관리: WebMenu 트리 + 활성/비활성 + 영상보기 URL (UA_Level < 100)
  */
 (() => {
   if (window.TripEnterMenuAdmin) return;
@@ -26,12 +26,15 @@
       .replace(/'/g, "&#39;");
   }
 
+  function escapeAttr(value) {
+    return escapeHtml(value).replace(/`/g, "&#96;");
+  }
+
   function setOpen(modal, open) {
     if (!modal) return;
     const wasOpen = !modal.hidden;
     modal.hidden = !open;
     document.body.classList.toggle("is-menu-admin-open", open);
-    // 닫힐 때 상단/드로어 메뉴에 활성 변경 반영
     if (wasOpen && !open) {
       document.dispatchEvent(new CustomEvent("tripenter:menus-changed"));
     }
@@ -55,7 +58,7 @@
           <h2 class="menu-admin-title font-display" id="menu-admin-title">메뉴관리</h2>
           <button type="button" class="menu-admin-close" data-menu-admin-close aria-label="닫기">×</button>
         </div>
-        <p class="menu-admin-copy">등록된 메뉴를 트리로 보고 활성 여부를 바꿀 수 있습니다.</p>
+        <p class="menu-admin-copy">활성 여부와 영상보기 URL을 수정할 수 있습니다. URL은 포커스를 벗어나면 저장됩니다.</p>
         <div class="menu-admin-tree" data-menu-admin-tree aria-live="polite">
           <p class="menu-admin-empty">불러오는 중…</p>
         </div>
@@ -65,11 +68,23 @@
 
     modal.addEventListener("click", (event) => {
       if (event.target.closest("[data-menu-admin-close]")) setOpen(modal, false);
+      const openBtn = event.target.closest("[data-menu-admin-open-yt]");
+      if (openBtn) {
+        event.preventDefault();
+        const wrap = openBtn.closest(".menu-admin-youtube");
+        const input = wrap && wrap.querySelector("[data-menu-admin-youtube]");
+        const url = input ? String(input.value || "").trim() : "";
+        if (!url) return;
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
     });
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && !modal.hidden) setOpen(modal, false);
     });
     modal.addEventListener("change", onToggleChange);
+    modal.addEventListener("focusout", onYoutubeBlur);
+    modal.addEventListener("keydown", onYoutubeKeydown);
+    modal.addEventListener("input", onYoutubeInput);
     return modal;
   }
 
@@ -81,6 +96,15 @@
     return title || place || `메뉴 #${node.id}`;
   }
 
+  function syncOpenButton(wrap) {
+    if (!wrap) return;
+    const input = wrap.querySelector("[data-menu-admin-youtube]");
+    const btn = wrap.querySelector("[data-menu-admin-open-yt]");
+    if (!input || !btn) return;
+    const url = String(input.value || "").trim();
+    btn.disabled = !url;
+  }
+
   function renderNode(node, depth) {
     const children = Array.isArray(node.children) ? node.children : [];
     const hasKids = children.length > 0;
@@ -89,6 +113,35 @@
     const meta = [subtitle, folder].filter(Boolean).join(" · ");
     const checked = node.isActive ? " checked" : "";
     const inactiveClass = node.isActive ? "" : " is-inactive";
+    const youtubeUrl = node.youtubeUrl ? String(node.youtubeUrl).trim() : "";
+    const openDisabled = youtubeUrl ? "" : " disabled";
+    const isRoot = node.parentId == null;
+    const youtubeHtml = isRoot
+      ? ""
+      : `
+        <div class="menu-admin-youtube">
+          <label class="menu-admin-youtube-label">
+            <span class="menu-admin-youtube-caption">영상보기 URL</span>
+            <input
+              type="url"
+              class="menu-admin-youtube-input"
+              data-menu-admin-youtube
+              data-id="${Number(node.id)}"
+              data-saved="${escapeAttr(youtubeUrl)}"
+              value="${escapeAttr(youtubeUrl)}"
+              placeholder="https://youtu.be/…"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+          <button
+            type="button"
+            class="menu-admin-youtube-open"
+            data-menu-admin-open-yt
+            aria-label="영상보기 URL 새 탭에서 열기"
+            ${openDisabled}
+          >열기</button>
+        </div>`;
 
     let kidsHtml = "";
     if (hasKids) {
@@ -110,6 +163,7 @@
             <span class="menu-admin-switch-text">${node.isActive ? "활성" : "비활성"}</span>
           </label>
         </div>
+        ${youtubeHtml}
         ${kidsHtml}
       </li>
     `;
@@ -172,6 +226,65 @@
     } finally {
       input.disabled = false;
     }
+  }
+
+  function onYoutubeInput(event) {
+    const input = event.target.closest("[data-menu-admin-youtube]");
+    if (!input) return;
+    syncOpenButton(input.closest(".menu-admin-youtube"));
+  }
+
+  function onYoutubeKeydown(event) {
+    const input = event.target.closest("[data-menu-admin-youtube]");
+    if (!input) return;
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    input.blur();
+  }
+
+  async function saveYoutube(input) {
+    if (!input || input.dataset.saving === "1") return;
+    const id = Number(input.getAttribute("data-id"));
+    const next = String(input.value || "").trim();
+    const saved = String(input.getAttribute("data-saved") || "");
+    if (next === saved) {
+      syncOpenButton(input.closest(".menu-admin-youtube"));
+      return;
+    }
+    input.dataset.saving = "1";
+    input.disabled = true;
+    try {
+      const res = await fetch(restUrl("admin/menu/youtube"), {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, youtubeUrl: next }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || err.error || `youtube ${res.status}`);
+      }
+      const data = await res.json().catch(() => ({}));
+      const stored = data && typeof data.youtubeUrl === "string" ? data.youtubeUrl : next;
+      input.value = stored;
+      input.setAttribute("data-saved", stored);
+      syncOpenButton(input.closest(".menu-admin-youtube"));
+    } catch (err) {
+      console.error("menu youtube save:", err);
+      input.value = saved;
+      syncOpenButton(input.closest(".menu-admin-youtube"));
+      alert(err.message || "영상보기 URL 저장에 실패했습니다.");
+    } finally {
+      input.disabled = false;
+      delete input.dataset.saving;
+    }
+  }
+
+  function onYoutubeBlur(event) {
+    const input = event.target.closest("[data-menu-admin-youtube]");
+    if (!input) return;
+    // 같은 youtube 행의 '열기' 버튼으로 포커스가 이동한 경우는 저장만 하고 열기는 click에서 처리
+    saveYoutube(input);
   }
 
   async function open() {
