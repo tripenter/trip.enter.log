@@ -68,8 +68,8 @@
     const img = document.createElement("img");
     img.src = assetUrl("img/btnYoutube.png");
     img.alt = "영상보기";
-    img.width = 480;
-    img.height = 132;
+    img.width = 384;
+    img.height = 106;
     img.decoding = "async";
     btn.appendChild(img);
 
