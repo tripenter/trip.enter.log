@@ -1,8 +1,14 @@
 /**
- * 메뉴관리: WebMenu 트리 + 활성/비활성 + 영상보기 URL (UA_Level < 100)
+ * 메뉴관리: 트리 + 활성 토글 + 하위메뉴 ... 편집 다이얼로그 (UA_Level < 100)
  */
 (() => {
   if (window.TripEnterMenuAdmin) return;
+
+  /** @type {Map<number, any>} */
+  const nodeById = new Map();
+  /** @type {Array<{id:number,name:string,map_code:string}>} */
+  let regionOptions = [];
+  let regionsLoaded = false;
 
   function restUrl(path) {
     if (window.TripEnterBase && typeof window.TripEnterBase.rest === "function") {
@@ -26,18 +32,22 @@
       .replace(/'/g, "&#39;");
   }
 
-  function escapeAttr(value) {
-    return escapeHtml(value).replace(/`/g, "&#96;");
-  }
-
-  function setOpen(modal, open) {
+  function setListOpen(modal, open) {
     if (!modal) return;
     const wasOpen = !modal.hidden;
     modal.hidden = !open;
     document.body.classList.toggle("is-menu-admin-open", open);
     if (wasOpen && !open) {
+      setEditOpen(false);
       document.dispatchEvent(new CustomEvent("tripenter:menus-changed"));
     }
+  }
+
+  function setEditOpen(open) {
+    const edit = document.querySelector("[data-menu-edit-modal]");
+    if (!edit) return;
+    edit.hidden = !open;
+    document.body.classList.toggle("is-menu-edit-open", open);
   }
 
   function ensureModal() {
@@ -58,7 +68,7 @@
           <h2 class="menu-admin-title font-display" id="menu-admin-title">메뉴관리</h2>
           <button type="button" class="menu-admin-close" data-menu-admin-close aria-label="닫기">×</button>
         </div>
-        <p class="menu-admin-copy">활성 여부와 영상보기 URL을 수정할 수 있습니다. URL은 포커스를 벗어나면 저장됩니다.</p>
+        <p class="menu-admin-copy">활성 여부를 바꾸고, 하위 메뉴의 ··· 버튼으로 상세를 편집할 수 있습니다.</p>
         <div class="menu-admin-tree" data-menu-admin-tree aria-live="polite">
           <p class="menu-admin-empty">불러오는 중…</p>
         </div>
@@ -67,25 +77,102 @@
     document.body.appendChild(modal);
 
     modal.addEventListener("click", (event) => {
-      if (event.target.closest("[data-menu-admin-close]")) setOpen(modal, false);
-      const openBtn = event.target.closest("[data-menu-admin-open-yt]");
-      if (openBtn) {
+      if (event.target.closest("[data-menu-admin-close]")) setListOpen(modal, false);
+      const moreBtn = event.target.closest("[data-menu-admin-more]");
+      if (moreBtn) {
         event.preventDefault();
-        const wrap = openBtn.closest(".menu-admin-youtube");
-        const input = wrap && wrap.querySelector("[data-menu-admin-youtube]");
+        const id = Number(moreBtn.getAttribute("data-id"));
+        openEditDialog(id);
+      }
+    });
+    modal.addEventListener("change", onToggleChange);
+    return modal;
+  }
+
+  function ensureEditModal() {
+    let edit = document.querySelector("[data-menu-edit-modal]");
+    if (edit) return edit;
+
+    edit = document.createElement("div");
+    edit.className = "menu-edit-modal";
+    edit.setAttribute("data-menu-edit-modal", "");
+    edit.setAttribute("role", "dialog");
+    edit.setAttribute("aria-modal", "true");
+    edit.setAttribute("aria-labelledby", "menu-edit-title");
+    edit.hidden = true;
+    edit.innerHTML = `
+      <div class="menu-edit-backdrop" data-menu-edit-close tabindex="-1"></div>
+      <div class="menu-edit-panel">
+        <div class="menu-edit-head">
+          <h2 class="menu-edit-title font-display" id="menu-edit-title">메뉴 편집</h2>
+          <button type="button" class="menu-edit-close" data-menu-edit-close aria-label="닫기">×</button>
+        </div>
+        <form class="menu-edit-form" data-menu-edit-form>
+          <input type="hidden" name="id" data-menu-edit-id />
+          <label class="menu-edit-field">
+            <span>제목</span>
+            <input type="text" name="title" data-menu-edit-title maxlength="200" required />
+          </label>
+          <label class="menu-edit-field">
+            <span>장소</span>
+            <input type="text" name="place" data-menu-edit-place maxlength="200" required />
+          </label>
+          <label class="menu-edit-field">
+            <span>부제</span>
+            <input type="text" name="subtitle" data-menu-edit-subtitle maxlength="200" />
+          </label>
+          <label class="menu-edit-field">
+            <span>지역</span>
+            <select name="regionId" data-menu-edit-region>
+              <option value="">선택 안 함</option>
+            </select>
+          </label>
+          <div class="menu-edit-field menu-edit-youtube-field">
+            <span>영상보기 URL</span>
+            <div class="menu-edit-youtube-row">
+              <input type="url" name="youtubeUrl" data-menu-edit-youtube placeholder="https://youtu.be/…" autocomplete="off" spellcheck="false" />
+              <button type="button" class="menu-edit-youtube-open" data-menu-edit-open-yt disabled>열기</button>
+            </div>
+          </div>
+          <div class="menu-edit-actions">
+            <button type="button" class="menu-edit-cancel" data-menu-edit-close>취소</button>
+            <button type="submit" class="menu-edit-save">저장</button>
+          </div>
+        </form>
+      </div>
+    `;
+    document.body.appendChild(edit);
+
+    edit.addEventListener("click", (event) => {
+      if (event.target.closest("[data-menu-edit-close]")) {
+        setEditOpen(false);
+        return;
+      }
+      if (event.target.closest("[data-menu-edit-open-yt]")) {
+        event.preventDefault();
+        const input = edit.querySelector("[data-menu-edit-youtube]");
         const url = input ? String(input.value || "").trim() : "";
         if (!url) return;
         window.open(url, "_blank", "noopener,noreferrer");
       }
     });
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && !modal.hidden) setOpen(modal, false);
+    edit.addEventListener("input", (event) => {
+      if (!event.target.closest("[data-menu-edit-youtube]")) return;
+      syncEditOpenButton();
     });
-    modal.addEventListener("change", onToggleChange);
-    modal.addEventListener("focusout", onYoutubeBlur);
-    modal.addEventListener("keydown", onYoutubeKeydown);
-    modal.addEventListener("input", onYoutubeInput);
-    return modal;
+    const form = edit.querySelector("[data-menu-edit-form]");
+    if (form) form.addEventListener("submit", onEditSubmit);
+
+    return edit;
+  }
+
+  function syncEditOpenButton() {
+    const edit = document.querySelector("[data-menu-edit-modal]");
+    if (!edit) return;
+    const input = edit.querySelector("[data-menu-edit-youtube]");
+    const btn = edit.querySelector("[data-menu-edit-open-yt]");
+    if (!input || !btn) return;
+    btn.disabled = !String(input.value || "").trim();
   }
 
   function labelFor(node) {
@@ -96,13 +183,17 @@
     return title || place || `메뉴 #${node.id}`;
   }
 
-  function syncOpenButton(wrap) {
-    if (!wrap) return;
-    const input = wrap.querySelector("[data-menu-admin-youtube]");
-    const btn = wrap.querySelector("[data-menu-admin-open-yt]");
-    if (!input || !btn) return;
-    const url = String(input.value || "").trim();
-    btn.disabled = !url;
+  function rememberNodes(menus) {
+    nodeById.clear();
+    const stack = Array.isArray(menus) ? menus.slice() : [];
+    while (stack.length) {
+      const node = stack.shift();
+      if (!node) continue;
+      nodeById.set(Number(node.id), node);
+      if (Array.isArray(node.children) && node.children.length) {
+        stack.push(...node.children);
+      }
+    }
   }
 
   function renderNode(node, depth) {
@@ -113,35 +204,10 @@
     const meta = [subtitle, folder].filter(Boolean).join(" · ");
     const checked = node.isActive ? " checked" : "";
     const inactiveClass = node.isActive ? "" : " is-inactive";
-    const youtubeUrl = node.youtubeUrl ? String(node.youtubeUrl).trim() : "";
-    const openDisabled = youtubeUrl ? "" : " disabled";
     const isRoot = node.parentId == null;
-    const youtubeHtml = isRoot
+    const moreHtml = isRoot
       ? ""
-      : `
-        <div class="menu-admin-youtube">
-          <label class="menu-admin-youtube-label">
-            <span class="menu-admin-youtube-caption">영상보기 URL</span>
-            <input
-              type="url"
-              class="menu-admin-youtube-input"
-              data-menu-admin-youtube
-              data-id="${Number(node.id)}"
-              data-saved="${escapeAttr(youtubeUrl)}"
-              value="${escapeAttr(youtubeUrl)}"
-              placeholder="https://youtu.be/…"
-              autocomplete="off"
-              spellcheck="false"
-            />
-          </label>
-          <button
-            type="button"
-            class="menu-admin-youtube-open"
-            data-menu-admin-open-yt
-            aria-label="영상보기 URL 새 탭에서 열기"
-            ${openDisabled}
-          >열기</button>
-        </div>`;
+      : `<button type="button" class="menu-admin-more" data-menu-admin-more data-id="${Number(node.id)}" aria-label="메뉴 편집">···</button>`;
 
     let kidsHtml = "";
     if (hasKids) {
@@ -157,13 +223,15 @@
             <span class="menu-admin-name">${escapeHtml(labelFor(node))}</span>
             ${meta ? `<span class="menu-admin-meta font-mono">${escapeHtml(meta)}</span>` : ""}
           </div>
-          <label class="menu-admin-switch">
-            <input type="checkbox" data-menu-admin-active data-id="${Number(node.id)}"${checked} />
-            <span class="menu-admin-switch-ui" aria-hidden="true"></span>
-            <span class="menu-admin-switch-text">${node.isActive ? "활성" : "비활성"}</span>
-          </label>
+          <div class="menu-admin-row-actions">
+            <label class="menu-admin-switch">
+              <input type="checkbox" data-menu-admin-active data-id="${Number(node.id)}"${checked} />
+              <span class="menu-admin-switch-ui" aria-hidden="true"></span>
+              <span class="menu-admin-switch-text">${node.isActive ? "활성" : "비활성"}</span>
+            </label>
+            ${moreHtml}
+          </div>
         </div>
-        ${youtubeHtml}
         ${kidsHtml}
       </li>
     `;
@@ -172,6 +240,7 @@
   function renderTree(menus) {
     const mount = document.querySelector("[data-menu-admin-tree]");
     if (!mount) return;
+    rememberNodes(menus);
     if (!Array.isArray(menus) || !menus.length) {
       mount.innerHTML = `<p class="menu-admin-empty">등록된 메뉴가 없습니다.</p>`;
       return;
@@ -179,6 +248,114 @@
     mount.innerHTML = `<ul class="menu-admin-roots" role="tree">${menus
       .map((node) => renderNode(node, 0))
       .join("")}</ul>`;
+  }
+
+  async function loadRegions() {
+    if (regionsLoaded && regionOptions.length) return regionOptions;
+    const res = await fetch(restUrl("admin/menu/regions"), {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || err.error || `regions ${res.status}`);
+    }
+    const data = await res.json();
+    regionOptions = Array.isArray(data.regions) ? data.regions : [];
+    regionsLoaded = true;
+    return regionOptions;
+  }
+
+  function fillRegionSelect(select, selectedId) {
+    if (!select) return;
+    const selected = selectedId == null || selectedId === "" ? "" : String(selectedId);
+    const options = [`<option value="">선택 안 함</option>`].concat(
+      regionOptions.map((r) => {
+        const id = Number(r.id);
+        const name = String(r.name || "").trim();
+        const code = String(r.map_code || "").trim();
+        const label = code ? `${name} (${code})` : name;
+        const sel = String(id) === selected ? " selected" : "";
+        return `<option value="${id}"${sel}>${escapeHtml(label)}</option>`;
+      })
+    );
+    select.innerHTML = options.join("");
+  }
+
+  async function openEditDialog(id) {
+    const node = nodeById.get(Number(id));
+    if (!node || node.parentId == null) return;
+    const edit = ensureEditModal();
+    try {
+      await loadRegions();
+    } catch (err) {
+      console.error("regions load:", err);
+      alert(err.message || "지역 목록을 불러오지 못했습니다.");
+      return;
+    }
+
+    const idInput = edit.querySelector("[data-menu-edit-id]");
+    const titleInput = edit.querySelector("[data-menu-edit-title]");
+    const placeInput = edit.querySelector("[data-menu-edit-place]");
+    const subtitleInput = edit.querySelector("[data-menu-edit-subtitle]");
+    const regionSelect = edit.querySelector("[data-menu-edit-region]");
+    const youtubeInput = edit.querySelector("[data-menu-edit-youtube]");
+
+    if (idInput) idInput.value = String(node.id);
+    if (titleInput) titleInput.value = String(node.title || "");
+    if (placeInput) placeInput.value = String(node.place || "");
+    if (subtitleInput) subtitleInput.value = node.subtitle ? String(node.subtitle) : "";
+    fillRegionSelect(regionSelect, node.regionId == null ? "" : node.regionId);
+    if (youtubeInput) youtubeInput.value = node.youtubeUrl ? String(node.youtubeUrl) : "";
+    syncEditOpenButton();
+    setEditOpen(true);
+    if (titleInput) titleInput.focus();
+  }
+
+  async function onEditSubmit(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const id = Number(form.querySelector("[data-menu-edit-id]")?.value);
+    const title = String(form.querySelector("[data-menu-edit-title]")?.value || "").trim();
+    const place = String(form.querySelector("[data-menu-edit-place]")?.value || "").trim();
+    const subtitle = String(form.querySelector("[data-menu-edit-subtitle]")?.value || "").trim();
+    const regionRaw = String(form.querySelector("[data-menu-edit-region]")?.value || "").trim();
+    const youtubeUrl = String(form.querySelector("[data-menu-edit-youtube]")?.value || "").trim();
+    if (!id || !title || !place) {
+      alert("제목과 장소는 필수입니다.");
+      return;
+    }
+    const body = {
+      id,
+      title,
+      place,
+      subtitle,
+      youtubeUrl,
+      regionId: regionRaw ? Number(regionRaw) : null,
+    };
+    const saveBtn = form.querySelector(".menu-edit-save");
+    if (saveBtn) saveBtn.disabled = true;
+    try {
+      const res = await fetch(restUrl("admin/menu/update"), {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || err.error || `update ${res.status}`);
+      }
+      setEditOpen(false);
+      await loadTree();
+    } catch (err) {
+      console.error("menu update:", err);
+      alert(err.message || "메뉴 저장에 실패했습니다.");
+    } finally {
+      if (saveBtn) saveBtn.disabled = false;
+    }
   }
 
   async function loadTree() {
@@ -219,6 +396,8 @@
       }
       if (row) row.classList.toggle("is-inactive", !next);
       if (text) text.textContent = next ? "활성" : "비활성";
+      const node = nodeById.get(id);
+      if (node) node.isActive = next;
     } catch (err) {
       console.error("menu active toggle:", err);
       input.checked = !next;
@@ -228,68 +407,21 @@
     }
   }
 
-  function onYoutubeInput(event) {
-    const input = event.target.closest("[data-menu-admin-youtube]");
-    if (!input) return;
-    syncOpenButton(input.closest(".menu-admin-youtube"));
-  }
-
-  function onYoutubeKeydown(event) {
-    const input = event.target.closest("[data-menu-admin-youtube]");
-    if (!input) return;
-    if (event.key !== "Enter") return;
-    event.preventDefault();
-    input.blur();
-  }
-
-  async function saveYoutube(input) {
-    if (!input || input.dataset.saving === "1") return;
-    const id = Number(input.getAttribute("data-id"));
-    const next = String(input.value || "").trim();
-    const saved = String(input.getAttribute("data-saved") || "");
-    if (next === saved) {
-      syncOpenButton(input.closest(".menu-admin-youtube"));
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const edit = document.querySelector("[data-menu-edit-modal]");
+    if (edit && !edit.hidden) {
+      setEditOpen(false);
       return;
     }
-    input.dataset.saving = "1";
-    input.disabled = true;
-    try {
-      const res = await fetch(restUrl("admin/menu/youtube"), {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, youtubeUrl: next }),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || err.error || `youtube ${res.status}`);
-      }
-      const data = await res.json().catch(() => ({}));
-      const stored = data && typeof data.youtubeUrl === "string" ? data.youtubeUrl : next;
-      input.value = stored;
-      input.setAttribute("data-saved", stored);
-      syncOpenButton(input.closest(".menu-admin-youtube"));
-    } catch (err) {
-      console.error("menu youtube save:", err);
-      input.value = saved;
-      syncOpenButton(input.closest(".menu-admin-youtube"));
-      alert(err.message || "영상보기 URL 저장에 실패했습니다.");
-    } finally {
-      input.disabled = false;
-      delete input.dataset.saving;
-    }
-  }
-
-  function onYoutubeBlur(event) {
-    const input = event.target.closest("[data-menu-admin-youtube]");
-    if (!input) return;
-    // 같은 youtube 행의 '열기' 버튼으로 포커스가 이동한 경우는 저장만 하고 열기는 click에서 처리
-    saveYoutube(input);
-  }
+    const modal = document.querySelector("[data-menu-admin-modal]");
+    if (modal && !modal.hidden) setListOpen(modal, false);
+  });
 
   async function open() {
     const modal = ensureModal();
-    setOpen(modal, true);
+    ensureEditModal();
+    setListOpen(modal, true);
     try {
       await loadTree();
     } catch (err) {

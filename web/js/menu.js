@@ -589,7 +589,7 @@
         return;
       }
       const script = document.createElement("script");
-      script.src = appPath("js/menu-admin.js?v=menuAdmin4");
+      script.src = appPath("js/menu-admin.js?v=menuAdmin5");
       script.defer = true;
       script.setAttribute("data-menu-admin-src", "");
       script.onload = () => resolve(window.TripEnterMenuAdmin);

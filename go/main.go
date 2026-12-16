@@ -76,6 +76,8 @@ func main() {
 	r.POST("/rest/admin/menu/list", controller.AdminMenuList)
 	r.POST("/rest/admin/menu/active", controller.AdminMenuSetActive)
 	r.POST("/rest/admin/menu/youtube", controller.AdminMenuSetYoutube)
+	r.POST("/rest/admin/menu/regions", controller.AdminMenuRegions)
+	r.POST("/rest/admin/menu/update", controller.AdminMenuUpdate)
 	r.GET("/rest/auth/kakao/callback", controller.KakaoCallback)
 	r.GET("/rest/auth/naver/callback", controller.NaverCallback)
 	r.GET("/rest/auth/google/callback", controller.GoogleCallback)

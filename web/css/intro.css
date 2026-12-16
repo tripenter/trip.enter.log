@@ -1805,76 +1805,211 @@ body.is-auth-open {
   font-weight: 600;
 }
 
-.menu-admin-youtube {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.45rem;
-  margin: 0.15rem 0 0.45rem;
-  padding: 0 0.55rem 0.2rem;
+.menu-admin-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: 0 0 auto;
 }
 
-.menu-admin-youtube-label {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 0.2rem;
-  min-width: 0;
+.menu-admin-more {
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(26, 43, 51, 0.72);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  cursor: pointer;
 }
 
-.menu-admin-youtube-caption {
+.menu-admin-more:hover,
+.menu-admin-more:focus-visible {
+  background: rgba(26, 43, 51, 0.08);
+  color: var(--ink);
+  outline: none;
+}
+
+body.is-menu-admin-open,
+body.is-menu-edit-open {
+  overflow: hidden;
+}
+
+/* —— Menu edit dialog —— */
+.menu-edit-modal[hidden] {
+  display: none !important;
+}
+
+.menu-edit-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10020;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  isolation: isolate;
+}
+
+.menu-edit-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(14, 28, 34, 0.45);
+}
+
+.menu-edit-panel {
+  position: relative;
+  z-index: 1;
+  width: min(28rem, 100%);
+  max-height: min(92vh, 40rem);
+  overflow: auto;
+  padding: 1.25rem 1.15rem 1.15rem;
+  border: 1px solid rgba(26, 43, 51, 0.1);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 18px 48px rgba(26, 43, 51, 0.24);
+}
+
+.menu-edit-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.menu-edit-title {
+  margin: 0;
+  font-size: 1.1rem;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.menu-edit-close {
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
   color: rgba(26, 43, 51, 0.55);
-  font-size: 0.7rem;
-  font-weight: 600;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
 }
 
-.menu-admin-youtube-input {
+.menu-edit-close:hover,
+.menu-edit-close:focus-visible {
+  background: rgba(26, 43, 51, 0.06);
+  color: var(--ink);
+  outline: none;
+}
+
+.menu-edit-form {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.menu-edit-field {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.menu-edit-field > span {
+  color: rgba(26, 43, 51, 0.62);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.menu-edit-field input,
+.menu-edit-field select {
   width: 100%;
-  min-height: 2rem;
-  padding: 0.35rem 0.55rem;
+  min-height: 2.25rem;
+  padding: 0.4rem 0.65rem;
   border: 1px solid rgba(26, 43, 51, 0.16);
   border-radius: 8px;
   background: #fff;
   color: var(--ink);
   font: inherit;
-  font-size: 0.8rem;
-  line-height: 1.35;
+  font-size: 0.9rem;
 }
 
-.menu-admin-youtube-input:focus {
+.menu-edit-field input:focus,
+.menu-edit-field select:focus {
   outline: none;
   border-color: rgba(26, 107, 92, 0.55);
   box-shadow: 0 0 0 3px rgba(26, 107, 92, 0.12);
 }
 
-.menu-admin-youtube-input:disabled {
-  opacity: 0.65;
+.menu-edit-youtube-row {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
 }
 
-.menu-admin-youtube-open {
+.menu-edit-youtube-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.menu-edit-youtube-open {
   flex: 0 0 auto;
-  min-height: 2rem;
+  min-height: 2.25rem;
   padding: 0 0.75rem;
   border: 1px solid rgba(26, 43, 51, 0.14);
   border-radius: 8px;
   background: rgba(26, 43, 51, 0.04);
   color: var(--ink);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 650;
   cursor: pointer;
 }
 
-.menu-admin-youtube-open:hover:not(:disabled),
-.menu-admin-youtube-open:focus-visible:not(:disabled) {
+.menu-edit-youtube-open:hover:not(:disabled),
+.menu-edit-youtube-open:focus-visible:not(:disabled) {
   background: rgba(26, 43, 51, 0.08);
   outline: none;
 }
 
-.menu-admin-youtube-open:disabled {
+.menu-edit-youtube-open:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
 
-body.is-menu-admin-open {
-  overflow: hidden;
+.menu-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.menu-edit-cancel,
+.menu-edit-save {
+  min-height: 2.25rem;
+  padding: 0 0.95rem;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.menu-edit-cancel {
+  border: 1px solid rgba(26, 43, 51, 0.14);
+  background: #fff;
+  color: var(--ink);
+}
+
+.menu-edit-save {
+  border: 0;
+  background: #1a6b5c;
+  color: #fff;
+}
+
+.menu-edit-save:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
