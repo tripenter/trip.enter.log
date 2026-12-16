@@ -1,4 +1,16 @@
-/* Interactive media art stage — YouTube 영상보기 버튼 */
+/* Interactive media art stage — YouTube 영상보기 버튼 (menu.js가 자동 로드) */
+.stage-youtube-host--fixed {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.stage-youtube-host--fixed .stage-youtube-btn {
+  pointer-events: auto;
+}
+
 .stage-youtube-btn {
   position: absolute;
   right: 0;

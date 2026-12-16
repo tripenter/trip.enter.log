@@ -1600,3 +1600,211 @@ body.is-nav-locked {
 body.is-auth-open {
   overflow: hidden;
 }
+
+/* —— Menu admin modal —— */
+.menu-admin-modal[hidden] {
+  display: none !important;
+}
+
+.menu-admin-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10012;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  isolation: isolate;
+}
+
+.menu-admin-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(14, 28, 34, 0.55);
+}
+
+.menu-admin-panel {
+  position: relative;
+  z-index: 1;
+  width: min(36rem, 100%);
+  max-height: min(92vh, 44rem);
+  overflow: auto;
+  padding: 1.35rem 1.25rem 1.25rem;
+  border: 1px solid rgba(26, 43, 51, 0.1);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 18px 48px rgba(26, 43, 51, 0.22);
+}
+
+.menu-admin-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.menu-admin-title {
+  margin: 0;
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.menu-admin-close {
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(26, 43, 51, 0.55);
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.menu-admin-close:hover,
+.menu-admin-close:focus-visible {
+  background: rgba(26, 43, 51, 0.06);
+  color: var(--ink);
+  outline: none;
+}
+
+.menu-admin-copy {
+  margin: 0 0 1rem;
+  color: rgba(26, 43, 51, 0.62);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.menu-admin-empty {
+  margin: 0;
+  padding: 1.25rem 0.5rem;
+  color: rgba(26, 43, 51, 0.55);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.menu-admin-roots,
+.menu-admin-children {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.menu-admin-children {
+  margin: 0.15rem 0 0.35rem 0.85rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid rgba(26, 43, 51, 0.12);
+}
+
+.menu-admin-node + .menu-admin-node {
+  margin-top: 0.2rem;
+}
+
+.menu-admin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.4rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 10px;
+}
+
+.menu-admin-node.is-inactive > .menu-admin-row {
+  opacity: 0.72;
+}
+
+.menu-admin-row:hover {
+  background: rgba(26, 43, 51, 0.04);
+}
+
+.menu-admin-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.menu-admin-name {
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.menu-admin-meta {
+  color: rgba(26, 43, 51, 0.5);
+  font-size: 0.72rem;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-admin-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 0 0 auto;
+  cursor: pointer;
+  user-select: none;
+}
+
+.menu-admin-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.menu-admin-switch-ui {
+  position: relative;
+  width: 2.4rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  background: rgba(26, 43, 51, 0.18);
+  transition: background 0.15s ease;
+}
+
+.menu-admin-switch-ui::after {
+  content: "";
+  position: absolute;
+  top: 0.15rem;
+  left: 0.15rem;
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform 0.15s ease;
+}
+
+.menu-admin-switch input:checked + .menu-admin-switch-ui {
+  background: #1a6b5c;
+}
+
+.menu-admin-switch input:checked + .menu-admin-switch-ui::after {
+  transform: translateX(1.05rem);
+}
+
+.menu-admin-switch input:focus-visible + .menu-admin-switch-ui {
+  outline: 2px solid rgba(26, 107, 92, 0.45);
+  outline-offset: 2px;
+}
+
+.menu-admin-switch input:disabled + .menu-admin-switch-ui {
+  opacity: 0.55;
+}
+
+.menu-admin-switch-text {
+  min-width: 2.4rem;
+  color: rgba(26, 43, 51, 0.7);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+body.is-menu-admin-open {
+  overflow: hidden;
+}

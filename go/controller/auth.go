@@ -324,11 +324,20 @@ func AuthMe(c *gin.Context) {
 			s = hydrated
 		}
 	}
+	level := 1000
+	if s.AccountID > 0 && db != nil {
+		if lv, err := model.GetUserLevel(db, s.AccountID); err == nil {
+			level = lv
+		} else {
+			log.Printf("AuthMe GetUserLevel: %v", err)
+		}
+	}
 	c.JSON(http.StatusOK, gin.H{
 		"logged_in":  true,
 		"provider":   s.Provider,
 		"nickname":   s.Nickname,
 		"account_id": s.AccountID,
+		"level":      level,
 	})
 }
 

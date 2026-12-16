@@ -63,7 +63,8 @@ def scaffold_child_page(folder: str, title: str) -> Path:
     <main style="padding: 5rem 1.25rem 2rem">
       <h1 class="font-display">{safe_title}</h1>
     </main>
-    <script src="{asset_prefix}js/menu.js" defer></script>
+    <script src="{asset_prefix}js/site-base.js"></script>
+    <script src="{asset_prefix}js/menu.js?v=menuAdmin2" defer></script>
   </body>
 </html>
 """,

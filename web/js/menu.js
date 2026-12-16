@@ -17,6 +17,9 @@
   /** @type {Array<any>} */
   let cachedMenus = [];
   let cachedNickname = null;
+  /** @type {number|null} */
+  let cachedLevel = null;
+  const MENU_ADMIN_LEVEL_MAX = 100;
 
   function escapeHtml(value) {
     return String(value)
@@ -223,6 +226,7 @@
       </button>
       <div class="nav-user-menu" id="nav-user-menu" data-nav-user-menu role="menu" hidden>
         <button type="button" class="nav-user-menu-item" data-nav-profile role="menuitem">프로필 수정</button>
+        <button type="button" class="nav-user-menu-item" data-nav-menu-admin role="menuitem" hidden>메뉴관리</button>
         <div class="nav-user-menu-regions" data-nav-user-regions hidden></div>
         <div class="nav-user-menu-spacer" aria-hidden="true"></div>
         <button type="button" class="nav-user-logout" data-nav-logout role="menuitem">로그아웃</button>
@@ -546,6 +550,68 @@
     if (portrait && loggedIn) setNavOpen(false);
   }
 
+  function canManageMenus(level) {
+    return Number.isFinite(level) && level < MENU_ADMIN_LEVEL_MAX;
+  }
+
+  function syncMenuAdminNav(level) {
+    let btn = document.querySelector("[data-nav-menu-admin]");
+    if (!btn) {
+      const menu = document.querySelector("[data-nav-user-menu]");
+      const profile = menu && menu.querySelector("[data-nav-profile]");
+      if (menu && profile) {
+        btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "nav-user-menu-item";
+        btn.setAttribute("data-nav-menu-admin", "");
+        btn.setAttribute("role", "menuitem");
+        btn.hidden = true;
+        btn.textContent = "메뉴관리";
+        profile.insertAdjacentElement("afterend", btn);
+      }
+    }
+    if (!btn) return;
+    btn.hidden = !canManageMenus(level);
+  }
+
+  function ensureMenuAdminScript() {
+    return new Promise((resolve, reject) => {
+      if (window.TripEnterMenuAdmin && typeof window.TripEnterMenuAdmin.open === "function") {
+        resolve(window.TripEnterMenuAdmin);
+        return;
+      }
+      const existing = document.querySelector("script[data-menu-admin-src]");
+      if (existing) {
+        existing.addEventListener("load", () => resolve(window.TripEnterMenuAdmin), { once: true });
+        existing.addEventListener("error", () => reject(new Error("menu-admin load failed")), {
+          once: true,
+        });
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = appPath("js/menu-admin.js?v=menuAdmin2");
+      script.defer = true;
+      script.setAttribute("data-menu-admin-src", "");
+      script.onload = () => resolve(window.TripEnterMenuAdmin);
+      script.onerror = () => reject(new Error("menu-admin load failed"));
+      (document.body || document.documentElement).appendChild(script);
+    });
+  }
+
+  async function openMenuAdmin() {
+    setUserMenuOpen(false);
+    setNavOpen(false);
+    setAuthOpen(false);
+    try {
+      const api = await ensureMenuAdminScript();
+      if (!api || typeof api.open !== "function") throw new Error("menu admin unavailable");
+      await api.open();
+    } catch (err) {
+      console.error("open menu admin:", err);
+      alert("메뉴관리를 열 수 없습니다.");
+    }
+  }
+
   function renderLoggedOut(loginBtn) {
     loginBtn.hidden = false;
     loginBtn.className = "nav-login";
@@ -556,11 +622,13 @@
     const wrap = document.querySelector("[data-nav-user-wrap]");
     if (wrap) wrap.hidden = true;
     document.body.classList.remove("is-logged-in");
+    cachedLevel = null;
+    syncMenuAdminNav(null);
     setUserMenuOpen(false);
     syncJourneyNav(null);
   }
 
-  function renderLoggedIn(loginBtn, nickname) {
+  function renderLoggedIn(loginBtn, nickname, level) {
     const end = loginBtn.parentElement;
     if (!end) return;
     const wrap = ensureUserShell(end);
@@ -569,6 +637,8 @@
     wrap.hidden = false;
     document.body.classList.add("is-logged-in");
     if (greeting) greeting.textContent = `${nickname}님 함께 떠나요`;
+    cachedLevel = Number.isFinite(Number(level)) ? Number(level) : 1000;
+    syncMenuAdminNav(cachedLevel);
     setUserMenuOpen(false);
     syncJourneyNav(nickname);
   }
@@ -597,7 +667,7 @@
       if (!res.ok) throw new Error(`auth me ${res.status}`);
       const data = await res.json();
       if (data && data.logged_in && data.nickname) {
-        renderLoggedIn(loginBtn, String(data.nickname));
+        renderLoggedIn(loginBtn, String(data.nickname), data.level);
       } else {
         renderLoggedOut(loginBtn);
       }
@@ -682,6 +752,10 @@
         }
         if (event.target.closest("[data-nav-profile]")) {
           openProfileEditor();
+          return;
+        }
+        if (event.target.closest("[data-nav-menu-admin]")) {
+          openMenuAdmin();
           return;
         }
         if (event.target.closest("[data-nav-logout]")) {
@@ -785,6 +859,55 @@
     }
   }
 
+  async function fetchAndRenderMenus(shell) {
+    const mount = document.querySelector("[data-dynamic-menu]");
+    if (!mount) return;
+    const drawer = (shell && shell.drawer) || document.querySelector("[data-nav-drawer]");
+
+    try {
+      const res = await fetch(MENU_API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      if (!res.ok) {
+        throw new Error(`menu api ${res.status}`);
+      }
+      const data = await res.json();
+      const menus = Array.isArray(data.menus) ? data.menus : [];
+      cachedMenus = menus;
+      window.__TRIP_CACHED_MENUS__ = menus;
+      mount.innerHTML = menus.map(renderParent).join("");
+      if (drawer) {
+        drawer.innerHTML = `
+          <div class="nav-drawer-inner">
+            ${menus.map(renderMobileParent).join("")}
+          </div>
+        `;
+      }
+      bindNavKeyboard(mount);
+    } catch (err) {
+      console.error("Failed to load WebMenu:", err);
+      cachedMenus = [];
+      window.__TRIP_CACHED_MENUS__ = [];
+      mount.innerHTML = "";
+      if (drawer) {
+        drawer.innerHTML = `
+          <div class="nav-drawer-inner">
+            <p class="nav-drawer-empty">메뉴를 불러오지 못했습니다</p>
+          </div>
+        `;
+      }
+    }
+
+    syncJourneyNav(cachedNickname);
+  }
+
+  /** 메뉴관리 닫힌 뒤 등: 상단 메뉴만 다시 그림 (이벤트 바인딩 중복 없음) */
+  async function refreshMenus() {
+    await fetchAndRenderMenus(null);
+  }
+
   async function loadMenus() {
     const mount = document.querySelector("[data-dynamic-menu]");
     const navInner = document.querySelector(".nav-inner");
@@ -803,43 +926,42 @@
     } catch (_) {
       /* ignore */
     }
+    cachedNickname = nickname || null;
 
-    try {
-      const res = await fetch(MENU_API, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: "{}",
-      });
-      if (!res.ok) {
-        throw new Error(`menu api ${res.status}`);
-      }
-      const data = await res.json();
-      const menus = Array.isArray(data.menus) ? data.menus : [];
-      cachedMenus = menus;
-      mount.innerHTML = menus.map(renderParent).join("");
-      shell.drawer.innerHTML = `
-        <div class="nav-drawer-inner">
-          ${menus.map(renderMobileParent).join("")}
-        </div>
-      `;
-      bindNavKeyboard(mount);
-    } catch (err) {
-      console.error("Failed to load WebMenu:", err);
-      cachedMenus = [];
-      mount.innerHTML = "";
-      shell.drawer.innerHTML = `
-        <div class="nav-drawer-inner">
-          <p class="nav-drawer-empty">메뉴를 불러오지 못했습니다</p>
-        </div>
-      `;
-    }
-
-    syncJourneyNav(nickname);
+    await fetchAndRenderMenus(shell);
   }
 
+  /** 하위 메뉴 페이지 공통: 영상보기 버튼 모듈 1회 로드 */
+  function ensureStageYoutube() {
+    if (window.__TRIP_STAGE_YOUTUBE_LOADING__ || window.__TRIP_STAGE_YOUTUBE_BOOTED__) {
+      return;
+    }
+    if (document.querySelector("script[data-stage-youtube-src]")) return;
+    window.__TRIP_STAGE_YOUTUBE_LOADING__ = true;
+    const script = document.createElement("script");
+    script.src = appPath("js/stage-youtube.js?v=ytAuto1");
+    script.defer = true;
+    script.setAttribute("data-stage-youtube-src", "");
+    script.onerror = () => {
+      window.__TRIP_STAGE_YOUTUBE_LOADING__ = false;
+      console.error("Failed to load stage-youtube.js");
+    };
+    (document.body || document.documentElement).appendChild(script);
+  }
+
+  async function boot() {
+    await loadMenus();
+    window.__TRIP_CACHED_MENUS__ = cachedMenus;
+    ensureStageYoutube();
+  }
+
+  document.addEventListener("tripenter:menus-changed", () => {
+    refreshMenus().catch((err) => console.error("refresh menus:", err));
+  });
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", loadMenus);
+    document.addEventListener("DOMContentLoaded", boot);
   } else {
-    loadMenus();
+    boot();
   }
 })();

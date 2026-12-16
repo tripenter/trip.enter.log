@@ -115,6 +115,29 @@ func UpdateUserProfile(db *sql.DB, accountID int64, nickname, email, phone, addr
 	return nil
 }
 
+// GetUserLevel returns UA_Level for an account. Missing column/row → 1000 (일반사용자).
+func GetUserLevel(db *sql.DB, accountID int64) (int, error) {
+	if db == nil {
+		return 1000, fmt.Errorf("database not initialized")
+	}
+	if accountID <= 0 {
+		return 1000, fmt.Errorf("invalid account id")
+	}
+	var level int
+	err := db.QueryRow(`
+		SELECT UA_Level
+		FROM UserAccount
+		WHERE UA_Id = ?
+	`, accountID).Scan(&level)
+	if err == sql.ErrNoRows {
+		return 1000, nil
+	}
+	if err != nil {
+		return 1000, fmt.Errorf("select UserAccount level: %w", err)
+	}
+	return level, nil
+}
+
 // FindAccountIDByProviderUser returns UA_Id for a social identity, or 0 if missing.
 func FindAccountIDByProviderUser(db *sql.DB, provider, providerUserID string) (int64, error) {
 	if db == nil {

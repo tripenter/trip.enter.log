@@ -1,0 +1,21 @@
+---
+description: Production server host for SSH, MariaDB, and deploy
+alwaysApply: true
+---
+
+# Production server host
+
+운영 서버 호스트는 **`ssh.pm6.co.kr`** 를 사용한다.
+구호스트 `trip-enter.duckdns.org` 는 쓰지 않는다.
+
+| 용도 | 값 |
+| --- | --- |
+| SSH / 운영 서버 | `ssh.pm6.co.kr` |
+| 공개 웹 | `https://pm6.co.kr/trip` |
+| config DB (`debug: false`) host | `ssh.pm6.co.kr` |
+
+## Agent rules
+
+- `go/dev_secret/config.json`의 운영 DB(`debug: false`) `host`는 `ssh.pm6.co.kr`로 둔다.
+- SSH, scp, 원격 mysql, deploy 점검 시 운영 호스트로 `ssh.pm6.co.kr`를 쓴다.
+- `trip-enter.duckdns.org`로 접속하거나 설정을 되돌리지 않는다.

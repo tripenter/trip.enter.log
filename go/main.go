@@ -73,6 +73,8 @@ func main() {
 	})
 
 	r.POST("/rest/get/menu", controller.GetMenu)
+	r.POST("/rest/admin/menu/list", controller.AdminMenuList)
+	r.POST("/rest/admin/menu/active", controller.AdminMenuSetActive)
 	r.GET("/rest/auth/kakao/callback", controller.KakaoCallback)
 	r.GET("/rest/auth/naver/callback", controller.NaverCallback)
 	r.GET("/rest/auth/google/callback", controller.GoogleCallback)

@@ -113,7 +113,7 @@ SQL
 - **주메뉴**(`WM_ParentId` NULL)면 이 단계를 하지 않는다.
 - **하위메뉴**이고 `WM_Folder`가 있으면:
   1. 프로젝트 `web/` 아래에 `WM_Folder` 경로로 폴더를 만든다. (예: `web/admin/users`)
-  2. 그 폴더에 `index.html`을 만들고, 상단에는 동적 메뉴(`js/menu.js` → `POST /rest/get/menu`), 본문에는 **지역명(+부제)** 을 넣는다.
+  2. 그 폴더에 `index.html`을 만들고, 상단에는 동적 메뉴(`js/site-base.js` + `js/menu.js` → `POST /rest/get/menu`), 본문에는 **지역명(+부제)** 을 넣는다. `menu.js`가 영상보기(`stage-youtube.js`)를 자동 로드하므로 HTML에 YouTube CSS/JS를 따로 넣지 않는다. `WM_YoutubeUrl`만 채우면 버튼이 표시된다.
 - `WM_Folder`가 NULL인 하위메뉴(폴더 미연결 그룹용)는 파일/폴더를 만들지 않는다.
 - `add_menu.py`가 전체 DB INSERT 성공 후 위 조건을 만족하면 scaffold를 **한 번** 수행한다.
 
