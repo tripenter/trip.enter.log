@@ -28,14 +28,15 @@
 .stage-youtube-btn img {
   display: block;
   width: auto;
-  height: 44px;
-  max-width: min(160px, 42vw);
+  /* 기본 대비 300% (3배) */
+  height: 132px;
+  max-width: min(480px, 72vw);
   object-fit: contain;
   pointer-events: none;
 }
 
 @media (max-width: 640px) {
   .stage-youtube-btn img {
-    height: 38px;
+    height: 114px;
   }
 }
