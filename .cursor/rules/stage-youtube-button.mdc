@@ -1,0 +1,26 @@
+---
+description: Interactive media art stage YouTube button placement and link behavior
+alwaysApply: true
+---
+
+# Stage YouTube Button
+
+인터랙티브 미디어 아트 **stage**(`section.stage` / `[data-stage]`)에는 영상보기 버튼을 **항상** 둔다.
+
+## Placement
+
+- 이미지: `web/img/btnYoutube.png`
+- 위치: stage **오른쪽 하단** 구석
+- 여백: **아래 20px**, **오른쪽 20px** (`bottom: 20px; right: 20px`)
+- stage 좌표계 기준(absolute). stage-ui·핫스팟과 겹치지 않게 z-index를 충분히 둔다.
+
+## Click behavior
+
+- 클릭 시 해당 장소 메뉴(`WebMenu`)의 **`WM_YoutubeUrl`** 값을 **새 브라우저 탭**으로 연다 (`target="_blank"`, `rel="noopener noreferrer"`).
+- URL이 비어 있으면 버튼을 숨기거나 클릭을 막고, 빈 탭을 열지 않는다.
+
+## Agent rules
+
+- 새 stage / 미디어 아트 페이지를 만들거나 수정할 때 이 버튼을 빠뜨리지 않는다.
+- 버튼 에셋을 다른 파일로 바꾸지 말고 `web/img/btnYoutube.png`를 사용한다.
+- 메뉴·디자인 규칙을 깨지 않는 선에서 stage 우하단에만 고정한다.
