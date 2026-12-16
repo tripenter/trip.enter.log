@@ -37,6 +37,13 @@ alwaysApply: true
 
 크기·위치를 바꿀 때는 `stage-youtube.css`와 이 규칙을 **함께** 갱신한다.
 
+## Opacity
+
+| 상태 | opacity |
+| --- | --- |
+| 기본 | `0.5` (투명도 50%) |
+| hover / focus-visible | `1` (투명도 0%) |
+
 ## Click behavior
 
 - 클릭 시 해당 장소 메뉴(`WebMenu`)의 **`WM_YoutubeUrl`** 값을 **새 브라우저 탭**으로 연다 (`target="_blank"`, `rel="noopener noreferrer"`).

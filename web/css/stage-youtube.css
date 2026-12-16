@@ -22,8 +22,9 @@
   background: transparent;
   padding: 0;
   cursor: pointer;
+  opacity: 0.5;
   filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.28));
-  transition: transform 0.15s ease, filter 0.15s ease;
+  transition: opacity 0.15s ease, transform 0.15s ease, filter 0.15s ease;
 }
 
 .stage-youtube-btn[hidden] {
@@ -32,6 +33,7 @@
 
 .stage-youtube-btn:hover,
 .stage-youtube-btn:focus-visible {
+  opacity: 1;
   transform: translateY(-1px) scale(1.03);
   filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.34));
   outline: none;

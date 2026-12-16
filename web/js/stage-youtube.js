@@ -7,7 +7,7 @@
   if (window.__TRIP_STAGE_YOUTUBE_BOOTED__) return;
   window.__TRIP_STAGE_YOUTUBE_BOOTED__ = true;
 
-  const CSS_HREF = "css/stage-youtube.css?v=ytAuto1";
+  const CSS_HREF = "css/stage-youtube.css?v=ytFade1";
   const BTN_SRC = "img/btnYoutube.png";
 
   function isLocalHost(host) {
