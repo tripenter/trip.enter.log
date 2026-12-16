@@ -7,12 +7,26 @@ alwaysApply: true
 
 인터랙티브 미디어 아트 **stage**(`section.stage` / `[data-stage]`)에는 영상보기 버튼을 **항상** 둔다.
 
-## Placement
+구현 기준 파일: `web/css/stage-youtube.css`, `web/js/stage-youtube.js`, 에셋 `web/img/btnYoutube.png`.
 
-- 이미지: `web/img/btnYoutube.png`
-- 위치: stage **오른쪽 하단** 구석
-- 여백: **아래 20px**, **오른쪽 20px** (`bottom: 20px; right: 20px`)
-- stage 좌표계 기준(absolute). stage-ui·핫스팟과 겹치지 않게 z-index를 충분히 둔다.
+## Placement (현재 값)
+
+- 기준: stage(`[data-stage]`) 안 `position: absolute`
+- 오른쪽: `right: 0`
+- 아래: `bottom: 0`
+- 쌓임: `z-index: 50`
+- stage-ui·핫스팟과 겹치지 않게 우하단에만 고정한다.
+
+## Size (현재 값)
+
+| 항목 | 값 |
+| --- | --- |
+| 이미지 높이 | `106px` |
+| 최대 너비 | `min(384px, 72vw)` |
+| 모바일(≤640px) 높이 | `91px` |
+| 에셋 | `web/img/btnYoutube.png` |
+
+크기·위치를 바꿀 때는 `stage-youtube.css`와 이 규칙을 **함께** 갱신한다.
 
 ## Click behavior
 
@@ -22,5 +36,5 @@ alwaysApply: true
 ## Agent rules
 
 - 새 stage / 미디어 아트 페이지를 만들거나 수정할 때 이 버튼을 빠뜨리지 않는다.
+- 공통 CSS/JS(`stage-youtube.css` / `stage-youtube.js`)를 재사용해 크기·위치를 통일한다.
 - 버튼 에셋을 다른 파일로 바꾸지 말고 `web/img/btnYoutube.png`를 사용한다.
-- 메뉴·디자인 규칙을 깨지 않는 선에서 stage 우하단에만 고정한다.
