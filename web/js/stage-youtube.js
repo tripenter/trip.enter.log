@@ -8,7 +8,7 @@
   window.__TRIP_STAGE_YOUTUBE_BOOTED__ = true;
 
   const CSS_HREF = "css/stage-youtube.css?v=ytFade2";
-  const BTN_SRC = "img/btnYoutube.png?v=ytBtnRed1";
+  const BTN_SRC = "img/btnYoutube.png?v=ytBtnWhite1";
 
   function isLocalHost(host) {
     const h = String(host || "").toLowerCase();
