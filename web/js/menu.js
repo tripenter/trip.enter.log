@@ -939,7 +939,7 @@
     if (document.querySelector("script[data-stage-youtube-src]")) return;
     window.__TRIP_STAGE_YOUTUBE_LOADING__ = true;
     const script = document.createElement("script");
-    script.src = appPath("js/stage-youtube.js?v=ytFade1");
+    script.src = appPath("js/stage-youtube.js?v=ytBtnRed1");
     script.defer = true;
     script.setAttribute("data-stage-youtube-src", "");
     script.onerror = () => {

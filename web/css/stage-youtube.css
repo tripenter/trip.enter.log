@@ -22,7 +22,7 @@
   background: transparent;
   padding: 0;
   cursor: pointer;
-  opacity: 0.5;
+  opacity: 0.3;
   filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.28));
   transition: opacity 0.15s ease, transform 0.15s ease, filter 0.15s ease;
 }

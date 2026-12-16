@@ -41,7 +41,7 @@ alwaysApply: true
 
 | 상태 | opacity |
 | --- | --- |
-| 기본 | `0.5` (투명도 50%) |
+| 기본 | `0.3` (투명도 70%) |
 | hover / focus-visible | `1` (투명도 0%) |
 
 ## Click behavior
